@@ -1,0 +1,99 @@
+html.dmz{--sea:#0b0b0c;--deep:#111;--rise:#1e1b17;--line:#31302d;--paper:#f7f4ed;--mute:#bdbab3;--ember:#e5bd7f;--ink:#13110f;--glint:#f7d69e;--read:Arial,Helvetica,sans-serif;height:auto!important}
+html.dmz body{height:auto!important;min-height:100%;background:#0b0b0c!important;margin:0!important}
+html.dmz .usersite-container-wrap,html.dmz #usersite-container-inner-wrap,html.dmz #usersite-container,html.dmz #container{background:#0b0b0c!important;height:auto!important;min-height:0!important}
+html.dmz #container{padding:0!important}
+html.dmz :is(#page-header,#site-wide-footer,#page-footer,#site-terms){display:none!important}
+html.dmz nav#main-nav.mobile{display:none!important}
+#dmz-top{position:sticky;top:0;z-index:900}
+#dmz-foot{padding-bottom:64px}
+.dz :is(h1,h2,h3,h4,p,a,button,li,label,strong,small,span){text-transform:none;text-shadow:none}
+.dz :is(h1,h2,h3,h4){color:var(--text);font-family:Arial,Helvetica,sans-serif;padding:0}
+.dz .cta h2{color:#16110e}
+.dz .site-header .nav a{position:relative}
+.dz .has-sub{position:relative}
+.dz .sub{display:none}
+@media(min-width:901px){
+.dz .has-sub:is(:hover,:focus-within) .sub{display:block;position:absolute;left:-18px;top:100%;min-width:230px;background:#111;border:1px solid #31302d;border-radius:4px;padding:8px 0;box-shadow:0 18px 40px #000a}
+.dz .has-sub>a{display:block;padding:14px 0}
+.dz .sub a{display:block;padding:11px 18px}}
+@media(max-width:900px){.dz .sub{display:block;padding-left:18px}.dz .sub a{color:var(--muted);display:block}
+.dz .nav{max-height:calc(100dvh - 130px);overflow:auto}.dz .has-sub>a{display:block}.dz .mobile-menu{min-height:44px}}
+.dz .footer-legal{color:#8f8b84;font-size:.78rem;margin:14px 0 0}
+.dz .footer-main a{min-height:0}
+/* World On Fire plays from Bandzoogle */
+.dz .bz-list{color-scheme:dark;list-style:none;margin:0 0 16px;padding:0;max-height:450px;overflow:auto;border:1px solid var(--border);border-radius:5px}
+.dz .bz-list button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:54px;padding:8px 14px;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);text-align:left;font-size:1rem}
+.dz .bz-list button:hover,.dz .bz-list button.on{background:#1e1b17}
+.dz .bz-list .play-circle{margin:0}
+.dz .bz-list button.on .play-circle{background:var(--gold);color:#13110f}
+.dz .bz-list small{color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+.dz .embed-panel .actions{justify-content:space-between}
+.dz .play-circle svg,.dz .bz-list svg{width:12px;height:12px;fill:currentColor}
+/* booking form: Bandzoogle's own */
+.dz .form-grid .field{margin:0}
+.dz .form-grid .field__label{color:#eee;font-size:.9rem;font-weight:600;line-height:1.4;display:block;margin:0}
+.dz .form-grid :is(.control,.field__control){display:block;margin:0;padding:0;border:0;background:none}
+.dz .form-grid :is(input,select,textarea){height:auto;min-height:47px;box-shadow:none;font-family:inherit}
+.dz .form-grid .g-recaptcha{grid-column:1/-1}
+/* Bandzoogle pages: listen, library, archives, track, news, members */
+html.dmz #content-wrap{font-family:var(--read)}
+html.dmz.dz-native #page-content-wrap{padding-bottom:40px}
+html.dmz.dz-own:not(.dz-home) #page-content-wrap{display:none!important}
+html.dmz.dz-home #page-content-wrap moda-section:not(.dmz-keep){display:none!important}
+html.dmz moda-section{background-color:#0b0b0c!important;border-top:1px solid #1d1c1b}
+html.dmz moda-section media-background{opacity:.12}
+html.dmz #page-content-wrap .site-wrap{max-width:1320px!important;padding-left:clamp(22px,5.3vw,90px)!important;padding-right:clamp(22px,5.3vw,90px)!important;box-sizing:border-box}
+html.dmz #page-content-wrap :is(p,li,label,input,textarea,select,td,a,h1,h2,h3,h4,.title){font-family:var(--read)!important}
+html.dmz #page-content-wrap :is(h1,h2,h3,.heading-primary,.heading-secondary,.heading-blog,.heading-blog a,.row-title,.subtitle){color:var(--paper)!important;font-weight:760!important;letter-spacing:-.045em!important;line-height:1.08!important;text-transform:none!important}
+html.dmz #page-content-wrap p{color:var(--mute)}
+html.dmz #page-content-wrap .mailing_list_feature h3{font-size:clamp(1.6rem,3vw,2.7rem)!important;margin:0 0 10px!important}
+html.dmz #usersite-container #content .button:not(.button-circle,.button-tertiary,.button-nav,.-icon-only){background:var(--ember)!important;border:1px solid var(--ember)!important;color:var(--ink)!important;border-radius:3px!important;font-family:var(--read)!important;font-weight:800!important;letter-spacing:-.012em!important;text-transform:none!important}
+html.dmz #usersite-container #content .button:not(.button-circle,.button-tertiary,.button-nav,.-icon-only):hover{background:var(--glint)!important}
+html.dmz :is(.button-circle,.button-nav){background:var(--ember)!important;color:var(--ink)!important}
+html.dmz .tier-card{background:#121212!important;border:1px solid var(--line);border-radius:4px}
+html.dmz #page-content-wrap :is(input[type=text],input[type=email],textarea){background:#0e0e0f!important;color:var(--paper)!important;border:1px solid #4e4a43!important;border-radius:3px!important}
+html.dmz .display-album .track-list-item{border-color:var(--line)!important}
+html.dmz .display-album .track-list-item.current{background:var(--rise)!important}
+html.dmz .music-player .progress{background:var(--line)!important}
+html.dmz .music-player .position{background:var(--ember)!important}
+html.dmz #page-content-wrap .heading-album{font-size:2rem!important;margin:0 0 6px!important}
+@media(min-width:900px){
+html.dmz .display-album .album{display:grid;grid-template-columns:minmax(280px,38%) minmax(0,1fr);gap:56px;align-items:start}
+html.dmz .display-album .album>.album-details{position:sticky;top:110px;width:auto!important;display:block!important;margin:0!important}
+html.dmz .display-album .album-details>aside{width:100%!important;max-width:none!important;float:none!important;margin:0 0 24px!important;padding:0!important}
+html.dmz .display-album .album-details .image-area,html.dmz .display-album .album-details .image-area :is(a,img){width:100%!important;max-width:none!important;height:auto!important;display:block}
+html.dmz .display-album .album-info{width:100%!important;float:none!important;margin:0!important;padding:0!important}}
+/* player bar */
+html.dmz .display-swmp{background:#0c0c0df7!important;border-top:1px solid #292724}
+html.dmz .display-swmp .player{background:transparent!important}
+html.dmz .display-swmp .player-title .title{font-family:var(--read)!important;font-weight:700!important;letter-spacing:-.02em!important;text-transform:none!important}
+html.dmz .display-swmp .progress{border-radius:0!important}
+html.dmz .dmz-src{height:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;visibility:hidden!important}
+/* searchable library */
+__CRATE__
+html.dmz .dmz-top{background:#0b0b0c!important;max-width:1320px;margin:0 auto;padding:clamp(40px,5vw,72px) clamp(22px,5.3vw,90px) 26px!important}
+html.dmz .dmz-top h2{color:var(--paper)!important;font:760 clamp(2.4rem,4.7vw,5rem)/1.03 var(--read)!important;font-stretch:normal!important;letter-spacing:-.045em!important}
+html.dmz .dmz-top h2 em{color:var(--ember);font-style:normal}
+html.dmz .dmz-q{background:#0e0e0f!important;color:var(--paper)!important;border:1px solid #4e4a43!important;border-radius:3px!important}
+html.dmz .dmz-q::placeholder{color:#a8a5a0}
+html.dmz .dmz-find select{background:#0e0e0f!important;color:var(--paper)!important;border:1px solid #4e4a43!important;border-radius:3px;color-scheme:dark;font-weight:400}
+html.dmz .dmz-find select option{background:#111;color:var(--paper)}
+html.dmz .dmz-chips button{background:none;border:1px solid #5d5143;border-radius:3px;color:var(--ember)!important;font-weight:400}
+html.dmz .dmz-chips button:hover{border-color:var(--ember);background:var(--rise)}
+html.dmz .dmz-chips button[aria-pressed=true]{background:var(--ember);color:var(--ink)!important}
+html.dmz :is(.dmz-bar,.dmz-none),html.dmz #dmz-crate li.dmz-row{padding-left:max(22px,calc((100vw - 1140px)/2))!important;padding-right:max(22px,calc((100vw - 1140px)/2))!important}
+html.dmz .dmz-row:hover{background:#151516}
+html.dmz .dmz-row.on{background:var(--rise)}
+html.dmz .dmz-name{letter-spacing:-.02em}
+html.dmz .dmz-tags{color:var(--mute)}
+html.dmz .dmz-play{background:none;border:1px solid #706653;color:var(--ember)}
+html.dmz button.dmz-buy{background:var(--ember);font-weight:800;border-radius:3px}
+html.dmz button.dmz-buy:hover{background:var(--glint)}
+html.dmz .dmz-top :is(button,select,input):focus-visible{outline-color:var(--ember)!important}
+@media(max-width:760px){html.dmz .dmz-top h2{font-size:2.4rem!important}html.dmz :is(.dmz-bar,.dmz-none){padding-left:22px!important;padding-right:22px!important}html.dmz #dmz-crate li.dmz-row{padding:12px 14px 12px 22px!important}}
+html.dmz .display-swmp{background:#0c0c0d!important}
+html.dmz.dz-native .dz .sub-hero{min-height:0;padding-block:clamp(48px,6vw,84px)}
+html.dmz.dz-native .dz .sub-hero h1{font-size:clamp(2.8rem,5.4vw,5.2rem);margin-bottom:14px}
+html.dmz.dz-native .dz .sub-hero p:last-child{margin-bottom:0}
+html.dmz .dmz-top{padding-top:clamp(32px,3.6vw,48px)!important}
+html.dmz .dmz-top h2{font-size:clamp(2rem,3.4vw,3.2rem)!important}

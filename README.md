@@ -1,0 +1,27 @@
+# dmezures.com redesign (Bandzoogle)
+
+Separate from the Tots Mots app. Makes the Bandzoogle site match the approved ChatGPT design.
+Bandzoogle keeps running the music, cart, checkout, memberships, mailing list and contact form entries.
+
+## See it on this computer
+From the tots-mots-app folder in Command Prompt: `node dmezures-site\preview.mjs`, then open http://localhost:5199
+(read-only: cart, log-in and forms can't send from the preview).
+
+## Put it on the site
+1. Publish with `node dmezures-site\publish.mjs` (needs the public GitHub repo `dmezures-site` with Pages turned on for `main`).
+2. Copy the line in `paste-into-bandzoogle.txt` into Bandzoogle: Edit Content > Pages > Site-wide settings > Headers & Metatags. Save.
+3. Visitors see no change. Open https://dmezures.com/?look=new to see it (`?look=old` turns it off).
+4. Test an add-to-cart, a free download, the mailing list, the booking form and member log-in.
+5. Launch: change `data-live="no"` to `data-live="yes"` in Bandzoogle. Undo: change it back, or delete the line.
+
+## Page addresses
+New pages show at addresses like `/?view=weddings`. For cleaner addresses that Google can list, create a page in
+Bandzoogle named e.g. `weddings`, then add `data-pages="weddings"` to the pasted line (comma-separate several).
+
+## Adding music
+Add tracks to the players on the Library page. In the artist field, a comma list (`calm, slowtempo, r&b`) becomes
+searchable tags; a single name shows as the artist. "World On Fire" on the home and Music pages comes from the Listen page album.
+
+## Files
+`src/reference.css` and `src/pages.json` are the approved design's styles and wording, `src/site.css` fits them to Bandzoogle,
+`src/library.css` is the track list, `src/dmezures.src.js` is the behaviour. `node build.mjs` combines them into `dmezures.js`.

@@ -1,0 +1,532 @@
+/* Dmezures site redesign for Bandzoogle.
+   Changes the look and adds a searchable library. It never handles payments,
+   downloads or form entries: those buttons press Bandzoogle's own controls. */
+(function () {
+  'use strict';
+  var tag = document.currentScript;
+  var LIVE = !!tag && tag.dataset.live === 'yes'; // otherwise only people using /?look=new see it
+  // Pages that exist in Bandzoogle, e.g. data-pages="dj,booking". Others show at /?view=dj.
+  var MADE = ((tag && tag.dataset.pages) || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  var BASE = tag && tag.src ? tag.src.replace(/[^\/]*$/, '') : '/';
+
+  if (window.__dmz) return;
+  window.__dmz = true;
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  var look = new URLSearchParams(location.search).get('look');
+  if (look === 'new' || look === 'old') store.set('dmz-look', look);
+  var chosen = look || store.get('dmz-look');
+  if (chosen === 'old' || (!LIVE && chosen !== 'new')) return;
+
+  var CSS = __CSS__.split('__BASE__').join(BASE);
+  var PAGES = __PAGES__;
+  var root = document.documentElement;
+  var GENRES = ['r&b', 'hiphop', 'hiphop soul', 'pop', 'trap', 'soul', 'tropical', 'reggae', 'house', 'deep house', 'edm', 'dubstep', 'funk', 'goth choral', 'jazz', 'rock', 'gospel', 'lofi', 'afrobeat', 'latin'];
+  var TEMPOS = { slowtempo: 'Slow', midtempo: 'Mid', uptempo: 'Up' };
+  var ICON = {
+    play: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l13-7.5z"/></svg>',
+    pause: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4.5v14H4zM11.500 3H16v14h-4.500z"/></svg>',
+    save: '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 2.500h12v17l-6-5-6 5z"/></svg>'
+  };
+  var cleanup = [];
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function on(node, type, fn, opt) {
+    node.addEventListener(type, fn, opt);
+    cleanup.push(function () { node.removeEventListener(type, fn, opt); });
+  }
+
+  function dress() {
+    root.classList.add('dmz');
+    if (!$('#dmz-css')) {
+      var st = el('style'); st.id = 'dmz-css'; st.textContent = CSS; document.head.appendChild(st);
+    }
+  }
+
+  function saved() {
+    try { return JSON.parse(store.get('dmz-saved')) || []; } catch (e) { return []; }
+  }
+
+  /* ---- header, page content and footer from the approved design ---- */
+  var ALBUMS = { 'World On Fire': 1854646033, 'Lounge & Listen, Vol. 3': 1851153274, 'Drastik Mezures': 1826752764 };
+  // Short banners for the pages whose content comes from Bandzoogle.
+  var BANNERS = {
+    listen: ['Music worlds', 'World News<br><em>on Fire.</em>', 'Music and a companion novel explore the relationship between systems, power and human experience.'],
+    library: ['Original music', 'Music for<br><em>every mood.</em>', 'Browse the original Dmezures music library for inspiration.'],
+    archives: ['Original music', 'The <em>archives.</em>', '']
+  };
+  var TITLES = { dj: 'DJ & Events', 'family-events': 'Family & Private Events', churches: 'Churches & Organizations', 'private-events': 'Corporate & Special Events', booking: 'Contact & Booking' };
+
+  function to(page) { return page === 'home' ? '/' : MADE.indexOf(page) > -1 ? '/' + page : '/?view=' + page; }
+  function view() {
+    var root = $('#page-root'), slug = root ? root.dataset.slug : '';
+    var asked = new URLSearchParams(location.search).get('view');
+    if (location.pathname === '/') return { page: asked && PAGES[asked] ? asked : 'home', own: true };
+    if (MADE.indexOf(slug) > -1 && PAGES[slug]) return { page: slug, own: slug !== 'booking' };
+    return { page: '', own: false, slug: slug };
+  }
+  function part(id, html) {
+    var n = el('div', 'dz'); n.id = id; n.innerHTML = html;
+    $$('a[href^="/"]', n).forEach(function (a) {
+      var m = a.getAttribute('href').match(/^\/([a-z-]*)(?:\?(.*))?$/);
+      if (m && (m[1] === '' || PAGES[m[1]])) {
+        var url = to(m[1] || 'home');
+        a.setAttribute('href', m[2] ? url + (url.indexOf('?') > -1 ? '&' : '?') + m[2] : url);
+      }
+    });
+    return n;
+  }
+  function links(list) { return list.map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join(''); }
+  var LOGO = '<span>DME<span class="logo-z">Z</span>URES<span class="dot">.</span></span>';
+  var MENU = [
+    ['/dj', 'DJ &amp; Events', [['/weddings', 'Weddings'], ['/family-events', 'Family &amp; private events'], ['/churches', 'Churches &amp; organizations'], ['/private-events', 'Corporate &amp; special events']]],
+    ['/music', 'Music', [['/library', 'Music library'], ['/listen', 'World News on Fire'], ['/archives', 'Archives'], ['/archives-search', 'Membership']]],
+    ['/production', 'Production'], ['/licensing', 'Licensing'], ['/experiences', 'Experiences'], ['/about', 'About']
+  ];
+
+  function shell() {
+    if ($('#dmz-top')) return;
+    var v = view(), body = document.body, site = $('.usersite-container-wrap');
+    if (!site || !$('#page-root')) return;
+    root.classList.toggle('dz-own', v.own);
+    root.classList.toggle('dz-home', v.page === 'home');
+    root.classList.toggle('dz-native', !v.own);
+
+    var top = part('dmz-top', '<header class="site-header"><a class="wordmark" href="/" aria-label="Dmezures home">' + LOGO +
+      '<small>MUSIC &middot; ENTERTAINMENT &middot; CREATIVE</small></a><button type="button" class="mobile-menu" aria-label="Open navigation" aria-expanded="false">Menu</button>' +
+      '<nav class="nav" aria-label="Main navigation">' + MENU.map(function (m) {
+        return m[2] ? '<div class="has-sub"><a href="' + m[0] + '">' + m[1] + '</a><div class="sub">' + links(m[2]) + '</div></div>' : links([m]);
+      }).join('') + '<a href="/booking" class="btn nav-book">Check availability</a></nav></header>');
+    var btn = $('.mobile-menu', top), nav = $('.nav', top);
+    function menu(open) {
+      nav.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', (open ? 'Close' : 'Open') + ' navigation');
+    }
+    btn.addEventListener('click', function () { menu(!nav.classList.contains('open')); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('a')) menu(false); });
+    top.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menu(false); btn.focus(); } });
+    body.insertBefore(top, site);
+
+    var html = v.page ? PAGES[v.page] : '', b = BANNERS[v.slug];
+    if (b) html = '<section class="sub-hero music"><div><p class="eyebrow">' + b[0] + '</p><h1>' + b[1] + '</h1>' + (b[2] ? '<p>' + b[2] + '</p>' : '') + '</div></section>';
+    if (html) body.insertBefore(part('dmz-main', html), site);
+    if (v.page && v.page !== 'home') {
+      document.title = (TITLES[v.page] || v.page.charAt(0).toUpperCase() + v.page.slice(1)) + ' | DMEZURES';
+    } else if (v.page) document.title = 'DMEZURES | Music That Moves People';
+    if (v.page === 'home') $$('#page-content-wrap moda-section').forEach(function (s) { if ($('.mailing_list_feature', s)) s.classList.add('dmz-keep'); });
+
+    var foot = part('dmz-foot', '<footer><div class="footer-main"><div><a class="wordmark" href="/">' + LOGO +
+      '</a><p>For music lovers, music creators,<br>and lovers of music creators.</p><p class="muted">Greater Houston, Texas &middot; Est. 2010</p></div><div><h4>Explore</h4>' +
+      links([['/dj', 'DJ &amp; Events'], ['/music', 'Original Music'], ['/library', 'Music Library'], ['/production', 'Music Production'], ['/licensing', 'Licensing']]) + '</div><div><h4>Dmezures</h4>' +
+      links([['/experiences', 'Experiences'], ['/about', 'Our Story'], ['/booking', 'Contact &amp; Booking'], ['https://www.instagram.com/dmezures', 'Instagram']]) +
+      '<span data-member></span></div><div><h4>Let\'s connect</h4><p>Bring the right sound to your next moment.</p><a class="btn btn-outline" href="/booking">Start a conversation</a></div></div>' +
+      '<div class="footer-bottom"><span>&copy; ' + new Date().getFullYear() + ' Dmezures.</span><span>Independent music. Intentional experiences.</span><span><a href="/site-terms">Terms</a> &nbsp; <a href="/privacy">Privacy</a></span></div>' +
+      '<p class="footer-legal">DMEZURES is a registered Trademark of Harris &amp; Harris Innovations LLC. Published by Thaber Music Publishing.</p></footer>');
+    // Bandzoogle's own member log-in link, so member access keeps working.
+    var member = $('[data-member]', foot), a = el('a', '', root.classList.contains('not-logged-in') ? 'Member log in' : 'My account');
+    a.href = root.classList.contains('not-logged-in') ? '/user_sessions/new' : '/go/member/edit';
+    a.dataset.turbo = 'false'; member.replaceWith(a);
+    body.insertBefore(foot, site.nextSibling);
+  }
+
+  /* ---- album explorer: World On Fire plays from Bandzoogle, the others from Apple Music ---- */
+  function player() {
+    var box = $('#dmz-main .music-explorer');
+    if (!box || box.dataset.ready) return;
+    box.dataset.ready = '1';
+    var panel = $('.embed-panel', box), source = $('#page-root .display-album'), rows = [];
+    $$('.play-circle', box).forEach(function (p) { p.innerHTML = ICON.play; });
+    function apple(name) {
+      var id = ALBUMS[name], f = el('iframe');
+      f.title = 'Apple Music preview - ' + name; f.allow = 'autoplay *; encrypted-media *; fullscreen *; clipboard-write';
+      f.height = 450; f.style.cssText = 'width:100%;border:0;border-radius:12px'; f.loading = 'lazy';
+      f.src = 'https://embed.music.apple.com/us/album/' + id + '?theme=dark';
+      return f;
+    }
+    function show(name) {
+      rows = [];
+      panel.textContent = '';
+      panel.appendChild(el('p', 'eyebrow', 'Featured release'));
+      panel.appendChild(el('h3', '', name));
+      var title = source && $('.heading-album', source), acts = el('div', 'actions');
+      if (title && title.textContent.trim() === name) {
+        var ol = el('ol', 'bz-list');
+        $$('.track-list-item', source).forEach(function (li) {
+          var a = $('a[data-zoogle-track]', li);
+          if (!a) return;
+          var b = el('button'), c = el('span', 'play-circle');
+          b.type = 'button'; c.innerHTML = ICON.play;
+          b.appendChild(c); b.appendChild(el('span', '', a.dataset.title)); b.appendChild(el('small', '', a.dataset.duration));
+          b.addEventListener('click', function () {
+            var w = li.closest('.zoogle-music-player');
+            if (li.classList.contains('current') && w.classList.contains('playing')) $('.player .play-button', w).click(); else a.click();
+          });
+          rows.push({ li: li, b: b, c: c });
+          var item = el('li'); item.appendChild(b); ol.appendChild(item);
+        });
+        panel.appendChild(ol);
+        var form = $('.album-download form', source), add = form && $('.add-to-cart', form);
+        if (add) {
+          var buy = el('button', 'btn', add.textContent.trim());
+          buy.type = 'button';
+          buy.addEventListener('click', function () { (form.classList.contains('in-cart') ? $('.if-in-cart', form) : add).click(); });
+          acts.appendChild(buy);
+        }
+      } else panel.appendChild(apple(name));
+      var link = el('a', 'textlink', 'Open in Apple Music');
+      link.href = 'https://music.apple.com/us/album/' + ALBUMS[name]; link.target = '_blank'; link.rel = 'noreferrer';
+      acts.appendChild(link); panel.appendChild(acts);
+      paint();
+    }
+    function paint() {
+      rows.forEach(function (r) {
+        var on = r.li.classList.contains('current') && r.li.closest('.zoogle-music-player').classList.contains('playing');
+        if (r.on === on) return;
+        r.on = on; r.b.classList.toggle('on', on); r.c.innerHTML = on ? ICON.pause : ICON.play;
+        r.b.setAttribute('aria-label', (on ? 'Pause ' : 'Play ') + r.b.children[1].textContent.trim());
+      });
+    }
+    $$('.album-select', box).forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('.album-select', box).forEach(function (o) { o.classList.toggle('selected', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+        show($('strong', b).textContent);
+      });
+    });
+    show('World On Fire');
+    var timer = setInterval(paint, 400);
+    cleanup.push(function () { clearInterval(timer); });
+  }
+
+  /* ---- booking: Bandzoogle's own contact form, so entries land where they do today ---- */
+  function booking() {
+    var spot = $('#dmz-main [data-dmz-booking]');
+    if (!spot || spot.dataset.ready) return;
+    spot.dataset.ready = '1';
+    if (!view().own) { spot.closest('.form-panel').remove(); return; } // a real Bandzoogle booking page brings its own form
+    var backup = el('p', 'form-note'), link = el('a', '', 'Use the simple contact page instead.');
+    link.href = '/go/help'; link.dataset.turbo = 'false';
+    spot.appendChild(el('p', 'muted', 'Loading the form...'));
+    fetch('/go/help', { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (html) {
+      var src = new DOMParser().parseFromString(html, 'text/html').querySelector('.contact-form form');
+      if (!src) throw 0;
+      var name = $('input[type=text]', src), email = $('input[type=email]', src), msg = $('textarea', src), submit = $('[type=submit]', src);
+      if (!name || !email || !msg || !submit) throw 0;
+      var form = document.importNode(src, true), grid = el('div', 'form-grid');
+      name = $('input[type=text]', form); email = $('input[type=email]', form); msg = $('textarea', form); submit = $('[type=submit]', form);
+      name.required = email.required = true;
+      name.autocomplete = 'name'; email.autocomplete = 'email';
+      name.placeholder = 'Your full name'; email.placeholder = 'you@example.com';
+      function label(text, node, full, must) {
+        var l = el('label', full ? 'full' : '', text + ' ');
+        if (must) l.appendChild(el('span', '', '*'));
+        l.appendChild(node); grid.appendChild(l); return node;
+      }
+      label('Name', name, false, true);
+      label('Email', email, false, true);
+      var phone = el('input'); phone.type = 'tel'; phone.autocomplete = 'tel'; phone.placeholder = '(555) 000-0000';
+      label('Phone', phone);
+      var type = el('select'); type.required = true;
+      ['Select inquiry type', 'Wedding / reception', 'Family celebration', 'Church / ministry', 'School / youth event', 'Corporate / organization', 'Private / other event', 'Music production', 'Licensing', 'Creative collaboration', 'General inquiry'].forEach(function (t, i) {
+        var o = el('option', '', t); o.value = i ? t : ''; type.appendChild(o);
+      });
+      type.value = new URLSearchParams(location.search).get('type') || '';
+      if (type.selectedIndex < 0) type.selectedIndex = 0;
+      label('What are you planning?', type, false, true);
+      var details = el('textarea'); details.rows = 4; details.placeholder = 'What are you creating, and how can music help?';
+      label('Tell us about your project', details, true);
+      msg.hidden = true; msg.style.display = 'none';
+      // Phone and type have no field of their own in Bandzoogle's form, so they go at the top of the message.
+      function write() { msg.value = 'Inquiry type: ' + type.value + (phone.value ? '\nPhone: ' + phone.value : '') + '\n\n' + details.value; }
+      [phone, type, details].forEach(function (n) { n.addEventListener('input', write); n.addEventListener('change', write); });
+      write();
+      submit.value = 'Send inquiry'; submit.className = 'btn form-submit'; submit.dataset.disableWith = 'Sending...';
+      $$('.field', form).forEach(function (f) { if (!f.contains(msg)) f.remove(); else { grid.appendChild(msg); f.remove(); } });
+      form.insertBefore(grid, form.firstChild);
+      var note = el('p', 'form-note', 'By submitting, you agree that Dmezures may use your information to respond to this inquiry. '), pl = el('a', '', 'Privacy details.');
+      pl.href = to('privacy'); note.appendChild(pl);
+      form.insertBefore(note, $('.buttons', form) || submit);
+      form.appendChild(el('p', 'form-note', 'No commitment. Availability and details are confirmed after review.'));
+      $$('script', form).forEach(function (s) { var n = el('script', '', s.textContent); s.replaceWith(n); }); // the spam check's callback
+      spot.textContent = '';
+      spot.appendChild(form);
+      backup.textContent = 'Trouble sending? '; backup.appendChild(link); spot.appendChild(backup);
+    }).catch(function () {
+      spot.textContent = '';
+      var b = el('a', 'btn form-submit', 'Open the contact form'); b.href = '/go/help'; b.dataset.turbo = 'false'; spot.appendChild(b);
+    });
+  }
+
+  /* ---- library ---- */
+  function readTracks(sections) {
+    var byId = {}, list = [];
+    sections.forEach(function (sec) {
+      var name = $('.row-title', sec);
+      name = name ? name.textContent.trim() : 'Library';
+      $$('.track-list-item', sec).forEach(function (li) {
+        var a = $('a[data-zoogle-track]', li);
+        if (!a) return;
+        var id = a.dataset.id;
+        if (byId[id]) { if (byId[id].sets.indexOf(name) < 0) byId[id].sets.push(name); return; }
+        var raw = (a.dataset.artist || '').trim(), tags = [], by = '';
+        // The artist field holds either a comma list of tags or a real artist name.
+        if (raw.indexOf(',') > -1 || raw[0] === '#') {
+          tags = raw.split(',').map(function (t) { return t.replace('#', '').trim().toLowerCase(); }).filter(Boolean);
+        } else by = raw;
+        var link = $('.track-title a', li), bits = (a.dataset.duration || '0:00').split(':');
+        var t = {
+          id: id, li: li, a: a, title: a.dataset.title, by: by, tags: tags, sets: [name],
+          len: a.dataset.duration || '', secs: bits.reduce(function (s, n) { return s * 60 + (+n || 0); }, 0),
+          href: link ? link.href : '', form: $('.track-action form', li), free: $('.track-action a.download', li), n: list.length
+        };
+        t.tempo = Object.keys(TEMPOS).filter(function (k) { return tags.indexOf(k) > -1; })[0] || '';
+        t.price = t.form ? parseFloat(t.form.dataset.minPrice) : t.free ? 0 : null;
+        if (isNaN(t.price)) t.price = null;
+        t.text = [t.title, by, tags.join(' '), name].join(' ').toLowerCase();
+        byId[id] = t;
+        list.push(t);
+      });
+    });
+    return list;
+  }
+
+  function buyControl(t) {
+    var b;
+    if (t.form && $('.add-to-cart', t.form)) {
+      b = el('button', 'dmz-buy');
+      b.type = 'button';
+      var paint = function () {
+        var inCart = t.form.classList.contains('in-cart');
+        var sums = $('.add-to-cart', t.form).textContent.match(/[^\s\d]?\d[\d,]*(\.\d+)?/g) || [];
+        b.className = 'dmz-buy' + (inCart ? ' got' : '');
+        b.textContent = '';
+        if (inCart) b.textContent = 'In cart';
+        else {
+          b.appendChild(el('span', '', sums.length ? sums[sums.length - 1] : $('.add-to-cart', t.form).textContent.trim()));
+          if (sums.length > 1) b.appendChild(el('s', '', sums[0]));
+        }
+        b.setAttribute('aria-label', inCart ? 'In cart, open cart' : 'Add ' + t.title.trim() + ' to cart, ' + (sums[sums.length - 1] || ''));
+      };
+      paint();
+      // Bandzoogle's own form does the work, so cart and checkout are untouched.
+      b.addEventListener('click', function () {
+        var target = t.form.classList.contains('in-cart') ? $('.if-in-cart', t.form) : $('.add-to-cart', t.form);
+        if (target) target.click();
+      });
+      var mo = new MutationObserver(paint);
+      mo.observe(t.form, { attributes: true, attributeFilter: ['class'] });
+      cleanup.push(function () { mo.disconnect(); });
+      return b;
+    }
+    if (t.free) {
+      b = el('button', 'dmz-buy', t.free.textContent.trim() || 'Free');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Free download, ' + t.title.trim());
+      b.addEventListener('click', function () { t.free.click(); });
+      return b;
+    }
+    b = el('a', 'dmz-buy ask', 'Track info');
+    b.href = t.href;
+    b.setAttribute('aria-label', 'Track info, ' + t.title.trim());
+    return b;
+  }
+
+  function crate() {
+    var wrap = $('.website-page-library #page-content-wrap');
+    if (view().own || !wrap || $('#dmz-crate')) return;
+    var sections = $$('moda-section', wrap).filter(function (s) { return $('.display-mini-player .track-list-item', s); });
+    if (!sections.length) return;
+    var tracks = readTracks(sections);
+    if (!tracks.length) return;
+
+    var params = new URLSearchParams(location.search);
+    var shared = (params.get('shortlist') || '').split(',').filter(Boolean);
+    var state = { q: '', mood: '', genre: '', tempo: '', set: '', sort: '', only: shared.length ? 'shared' : '' };
+    var box = el('div'); box.id = 'dmz-crate';
+    var top = el('div', 'dmz-top');
+    var head = el('h2'); head.innerHTML = 'Find your next <em>soundtrack.</em>'; top.appendChild(head);
+    var find = el('div', 'dmz-find');
+    var q = el('input', 'dmz-q');
+    q.type = 'search'; q.id = 'dmz-q'; q.placeholder = 'Title, mood or genre';
+    q.setAttribute('aria-label', 'Search the library');
+    find.appendChild(q);
+
+    function picker(key, label, options, place) {
+      var s = el('select'); s.id = 'dmz-' + key; s.setAttribute('aria-label', label);
+      [['', label]].concat(options).forEach(function (o) {
+        var n = el('option', '', o[1]); n.value = o[0]; s.appendChild(n);
+      });
+      s.addEventListener('change', function () { state[key] = s.value; draw(); });
+      (place || find).appendChild(s);
+      return s;
+    }
+    var count = {}, sets = [];
+    tracks.forEach(function (t) {
+      t.tags.forEach(function (g) { count[g] = (count[g] || 0) + 1; });
+      t.sets.forEach(function (s) { if (sets.indexOf(s) < 0) sets.push(s); });
+    });
+    var known = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1); });
+    var genres = known.filter(function (g) { return GENRES.indexOf(g) > -1; });
+    var moods = known.filter(function (g) { return genres.indexOf(g) < 0 && !TEMPOS[g] && !/^\d+$/.test(g); });
+    var setPick = picker('set', 'All collections', sets.map(function (s) { return [s, s]; }));
+    if (genres.length) picker('genre', 'Any genre', genres.map(function (g) { return [g, g]; }));
+    picker('tempo', 'Any tempo', Object.keys(TEMPOS).map(function (k) { return [k, TEMPOS[k] + 'tempo']; }));
+    top.appendChild(find);
+    var chips = el('div', 'dmz-chips');
+    chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Mood');
+    moods.slice(0, 14).forEach(function (m) {
+      var b = el('button', '', m); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { state.mood = state.mood === m ? '' : m; draw(); });
+      chips.appendChild(b);
+    });
+    top.appendChild(chips);
+    box.appendChild(top);
+
+    var bar = el('div', 'dmz-bar'), tally = el('span'), clear = el('button', '', 'Clear filters');
+    var mine = el('button'), copy = el('button', '', 'Copy shortlist link');
+    tally.setAttribute('role', 'status');
+    [clear, mine, copy].forEach(function (b) { b.type = 'button'; });
+    clear.addEventListener('click', reset);
+    mine.addEventListener('click', function () { state.only = state.only === 'mine' ? '' : 'mine'; draw(); });
+    copy.addEventListener('click', function () {
+      var url = location.origin + '/library?shortlist=' + saved().join(',');
+      var done = function () { copy.textContent = 'Link copied'; setTimeout(function () { copy.textContent = 'Copy shortlist link'; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt('Copy this link', url); });
+      else prompt('Copy this link', url);
+    });
+    [tally, clear, copy, mine].forEach(function (n) { bar.appendChild(n); });
+    picker('sort', 'Library order', [['title', 'Title A to Z'], ['short', 'Shortest first'], ['cheap', 'Lowest price']], bar);
+    box.appendChild(bar);
+    var ol = el('ol', 'dmz-rows'), none = el('p', 'dmz-none', 'No tracks match. Try fewer filters or a different word.');
+    box.appendChild(ol); box.appendChild(none);
+
+    tracks.forEach(function (t) {
+      var r = t.row = el('li', 'dmz-row');
+      var p = t.btn = el('button', 'dmz-play'); p.type = 'button';
+      p.addEventListener('click', function () {
+        var w = t.li.closest('.zoogle-music-player');
+        if (t.li.classList.contains('current') && w && w.classList.contains('playing')) $('.player .play-button', w).click();
+        else t.a.click();
+        setTimeout(tick, 60);
+      });
+      var n = el('div', 'dmz-name'), a = el('a', '', t.title); a.href = t.href; n.appendChild(a);
+      if (t.by) n.appendChild(el('small', '', t.by));
+      var s = el('button', 'dmz-save'); s.type = 'button'; s.innerHTML = ICON.save;
+      s.setAttribute('aria-label', 'Shortlist ' + t.title.trim());
+      s.addEventListener('click', function () {
+        var ids = saved(), i = ids.indexOf(t.id);
+        if (i < 0) ids.push(t.id); else ids.splice(i, 1);
+        store.set('dmz-saved', JSON.stringify(ids)); draw();
+      });
+      t.save = s;
+      var rule = el('div', 'dmz-rule'); t.fill = el('i'); rule.appendChild(t.fill);
+      if (t.secs) rule.style.setProperty('--tick', (1500 / t.secs) + '%');
+      [p, n, el('div', 'dmz-tags', t.tags.join(', ')), el('div', 'dmz-len', t.len), buyControl(t), s, rule]
+        .forEach(function (c) { r.appendChild(c); });
+    });
+
+    function match(t, ids) {
+      var words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      return words.every(function (w) { return t.text.indexOf(w) > -1; }) &&
+        (!state.mood || t.tags.indexOf(state.mood) > -1) && (!state.genre || t.tags.indexOf(state.genre) > -1) &&
+        (!state.tempo || t.tempo === state.tempo) && (!state.set || t.sets.indexOf(state.set) > -1) &&
+        (state.only !== 'mine' || ids.indexOf(t.id) > -1) && (state.only !== 'shared' || shared.indexOf(t.id) > -1);
+    }
+    function draw() {
+      var ids = saved();
+      var show = tracks.filter(function (t) { return match(t, ids); });
+      var price = function (t) { return t.price == null ? 1e9 : t.price; };
+      show.sort({
+        title: function (a, b) { return a.title.localeCompare(b.title); },
+        short: function (a, b) { return a.secs - b.secs; },
+        cheap: function (a, b) { return price(a) - price(b) || a.n - b.n; }
+      }[state.sort] || function (a, b) { return a.n - b.n; });
+      ol.textContent = '';
+      show.forEach(function (t) { ol.appendChild(t.row); });
+      tracks.forEach(function (t) { t.save.setAttribute('aria-pressed', String(ids.indexOf(t.id) > -1)); });
+      $$('button', chips).forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === state.mood)); });
+      none.hidden = !!show.length;
+      tally.textContent = (state.only === 'shared' ? 'Shared shortlist: ' : '') + show.length + (show.length === 1 ? ' track' : ' tracks');
+      clear.hidden = !(state.q || state.mood || state.genre || state.tempo || state.set || state.only);
+      mine.textContent = state.only === 'mine' ? 'Show all tracks' : 'My shortlist (' + ids.length + ')';
+      copy.hidden = !ids.length;
+      tick();
+    }
+    function reset() {
+      ['q', 'mood', 'genre', 'tempo', 'set', 'only'].forEach(function (k) { state[k] = ''; });
+      q.value = '';
+      $$('select', find).forEach(function (s) { s.value = ''; });
+      draw();
+    }
+    function tick() {
+      tracks.forEach(function (t) {
+        var w = t.li.closest('.zoogle-music-player');
+        var cur = !!w && t.li.classList.contains('current') && (w.classList.contains('playing') || w.dataset.dmzUsed === '1');
+        var going = cur && w.classList.contains('playing');
+        if (going) w.dataset.dmzUsed = '1';
+        t.row.classList.toggle('on', cur);
+        if (t.going !== going) {
+          t.going = going;
+          t.btn.innerHTML = going ? ICON.pause : ICON.play;
+          t.btn.setAttribute('aria-label', (going ? 'Pause ' : 'Play ') + t.title.trim());
+        }
+        if (cur) {
+          var pos = $('.player .position', w);
+          t.fill.style.width = pos ? pos.style.width : '0';
+        }
+      });
+    }
+    // The menu's collection links used to scroll to a section; now they filter the list.
+    function fromHash(hash) {
+      var target = hash && hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+      var sec = target && sections.filter(function (s) { return s === target || s.contains(target); })[0];
+      if (!sec) return false;
+      var name = $('.row-title', sec);
+      reset();
+      state.set = setPick.value = name ? name.textContent.trim() : '';
+      draw();
+      box.scrollIntoView();
+      return true;
+    }
+
+    q.addEventListener('input', function () { state.q = q.value; draw(); });
+    on(document, 'keydown', function (e) {
+      if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); q.focus(); }
+    });
+    on(document, 'click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="#"]');
+      if (!a || box.contains(a)) return;
+      var u = new URL(a.href, location.href);
+      if (u.pathname === location.pathname && fromHash(u.hash)) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    var timer = setInterval(tick, 400);
+    cleanup.push(function () { clearInterval(timer); box.remove(); });
+
+    wrap.insertBefore(box, wrap.firstChild);
+    sections.forEach(function (s) { s.classList.add('dmz-src'); });
+    cleanup.push(function () { sections.forEach(function (s) { s.classList.remove('dmz-src'); }); });
+    draw();
+    fromHash(location.hash);
+  }
+
+  function safely(fn) { try { fn(); } catch (e) { if (window.console) console.warn('Dmezures redesign skipped a step:', e); } }
+  function undo() { cleanup.splice(0).forEach(safely); $$('#dmz-top,#dmz-main,#dmz-foot').forEach(function (n) { n.remove(); }); }
+  function start() { dress(); if (!document.body) return; safely(shell); safely(player); safely(booking); safely(crate); }
+
+  dress();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  // Bandzoogle swaps pages without a full reload so music keeps playing.
+  document.addEventListener('turbo:before-cache', undo);
+  document.addEventListener('turbo:before-render', undo);
+  document.addEventListener('turbo:render', start);
+  document.addEventListener('turbo:load', start);
+})();

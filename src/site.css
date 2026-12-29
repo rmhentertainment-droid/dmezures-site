@@ -97,3 +97,7 @@ html.dmz.dz-native .dz .sub-hero h1{font-size:clamp(2.8rem,5.4vw,5.2rem);margin-
 html.dmz.dz-native .dz .sub-hero p:last-child{margin-bottom:0}
 html.dmz .dmz-top{padding-top:clamp(32px,3.6vw,48px)!important}
 html.dmz .dmz-top h2{font-size:clamp(2rem,3.4vw,3.2rem)!important}
+.dz .album-select .art{flex:0 0 100px;width:100px;height:100px}
+.dz .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2}
+.dz .embed-panel{scroll-margin-top:90px}
+@media(max-width:560px){.dz .album-select .art{flex-basis:76px;width:76px;height:76px}}

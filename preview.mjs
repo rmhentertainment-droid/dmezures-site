@@ -22,6 +22,7 @@ http.createServer(async (q, s) => {
     let body = Buffer.from(await r.arrayBuffer());
     if ((out['content-type'] || '').includes('text/html')) {
       body = body.toString('utf8').replace(/https:\/\/(www\.)?dmezures\.com(?=[/"'])/g, '').replace(/href=""/g, 'href="/"')
+        .replace(/<script[^>]*dmezures-site\/dmezures\.js[^>]*><\/script>/g, '') // the published version, already on the site
         .replace('</head>', '<script src="/__dmz/dmezures.js" data-live="yes"></script></head>');
     }
     s.writeHead(r.status, out); s.end(body);

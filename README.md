@@ -25,3 +25,7 @@ searchable tags; a single name shows as the artist. "World On Fire" on the home 
 ## Files
 `src/reference.css` and `src/pages.json` are the approved design's styles and wording, `src/site.css` fits them to Bandzoogle,
 `src/library.css` is the track list, `src/dmezures.src.js` is the behaviour. `node build.mjs` combines them into `dmezures.js`.
+
+## Featured release cards
+The list is `ALBUMS` near the top of `src/dmezures.src.js` (name, Apple Music id, text, cover). An album with the same name on the
+Bandzoogle Listen page plays from Bandzoogle, with its buy button; the others play in Apple Music's player.

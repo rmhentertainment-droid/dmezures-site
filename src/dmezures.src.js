@@ -57,7 +57,15 @@
   }
 
   /* ---- header, page content and footer from the approved design ---- */
-  var ALBUMS = { 'World On Fire': 1854646033, 'Lounge & Listen, Vol. 3': 1851153274, 'Drastik Mezures': 1826752764 };
+  // Featured releases, in card order. To add one: copy a line and change the details (id is the number in its Apple Music link).
+  var ART = 'https://is1-ssl.mzstatic.com/image/thumb/';
+  var ALBUMS = [
+    { name: 'World On Fire', id: 1854646033, tag: 'Pop \u00b7 2025', text: 'A conceptual project \u2014 sound as storytelling.', art: 'Music221/v4/48/2c/3c/482c3c3d-49de-dfa3-f6be-76cd1be55347/7300347144195.jpg' },
+    { name: 'A.D.rastic Christmas', id: 1855888333, tag: 'Christmas \u00b7 2025', text: 'The Christmas album \u2014 17 tracks.', art: 'Music211/v4/ab/d0/37/abd037b8-de32-d89b-2a79-506a6bae96c4/7300347218537.jpg' },
+    { name: 'A.D.rastic Christmas Remixed', id: 1857629198, tag: 'Christmas \u00b7 2025', text: 'The Christmas album, remixed \u2014 13 tracks.', art: 'Music211/v4/f8/32/cd/f832cdf4-8bbf-44f5-941b-3a9e66b5e398/7300347302298.jpg' },
+    { name: 'Lounge & Listen, Vol. 3', id: 1851153274, tag: 'Neo-soul \u00b7 2025', text: 'Walking Edition \u2014 a soundtrack for moving at your own pace.', art: 'Music221/v4/14/e1/2e/14e12eb3-8dcd-302a-53e3-374fc70111ed/7300346907586.jpg' },
+    { name: 'Drastik Mezures', id: 1826752764, tag: 'Hip-hop / Rap \u00b7 2012', text: 'An earlier chapter in the Dmezures catalog.', art: 'Music221/v4/ca/91/13/ca9113db-e68e-376f-dfd2-af69a81684b1/7300345340858.jpg' }
+  ];
   // Short banners for the pages whose content comes from Bandzoogle.
   var BANNERS = {
     listen: ['Music worlds', 'World News<br><em>on Fire.</em>', 'Music and a companion novel explore the relationship between systems, power and human experience.'],
@@ -140,26 +148,77 @@
   }
 
   /* ---- album explorer: World On Fire plays from Bandzoogle, the others from Apple Music ---- */
+  // Bandzoogle plays everything through one audio element, so changing songs is: fade out, switch, fade in.
+  // (iPhones don't let websites change the volume, so there the songs simply switch.)
+  var fadeTimer = 0, FADE = 700;
+  function sound() { return (window.soundManager && window.soundManager.audio) || null; }
+  function ramp(to, done) {
+    clearInterval(fadeTimer);
+    var a = sound(), from = a ? a.volume : 0, t0 = Date.now();
+    if (!a) { if (done) done(); return; }
+    fadeTimer = setInterval(function () {
+      var k = Math.min(1, (Date.now() - t0) / FADE);
+      a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k === 1) { clearInterval(fadeTimer); if (done) done(); }
+    }, 30);
+  }
+  function fadeInto(play) {
+    var a = sound();
+    function go() { play(); var n = sound(); if (n) { n.volume = 0; ramp(1); } }
+    if (a && !a.paused) ramp(0, go); else go();
+  }
+  function fadeAway() {
+    var a = sound();
+    if (!a || a.paused) return;
+    ramp(0, function () {
+      var b = $('.zoogle-music-player.playing .player .play-button');
+      if (b) b.click(); else a.pause();
+      a.volume = 1;
+    });
+  }
+
   function player() {
     var box = $('#dmz-main .music-explorer');
     if (!box || box.dataset.ready) return;
     box.dataset.ready = '1';
-    var panel = $('.embed-panel', box), source = $('#page-root .display-album'), rows = [];
-    $$('.play-circle', box).forEach(function (p) { p.innerHTML = ICON.play; });
-    function apple(name) {
-      var id = ALBUMS[name], f = el('iframe');
+    var panel = $('.embed-panel', box), rows = [], list = $('.music-list', box);
+    // An album also added to the Listen page in Bandzoogle plays from there; the rest play from Apple Music.
+    function onSite(name) {
+      return $$('#page-root .display-album').filter(function (a) { var t = $('.heading-album', a); return t && t.textContent.trim() === name; })[0];
+    }
+    list.textContent = '';
+    ALBUMS.forEach(function (al, i) {
+      var b = el('button', 'album-select' + (i ? '' : ' selected')), art = el('span', 'art'), words = el('span'), c = el('span', 'play-circle');
+      b.type = 'button'; b.setAttribute('aria-pressed', String(!i));
+      art.appendChild(el('span', '', 'DM')); // shows only if the cover can't load
+      var img = el('img'); img.alt = ''; img.width = img.height = 200;
+      img.addEventListener('error', function () { img.remove(); });
+      img.src = ART + al.art + '/300x300bb.jpg'; art.appendChild(img);
+      words.appendChild(el('small', '', al.tag)); words.appendChild(el('strong', '', al.name)); words.appendChild(el('span', 'album-desc', al.text));
+      c.innerHTML = ICON.play; c.setAttribute('aria-hidden', 'true');
+      [art, words, c].forEach(function (n) { b.appendChild(n); });
+      b.addEventListener('click', function () {
+        $$('.album-select', box).forEach(function (o) { o.classList.toggle('selected', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+        show(al);
+        if (matchMedia('(max-width:900px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      list.appendChild(b);
+    });
+    function apple(name, id) {
+      var f = el('iframe');
       f.title = 'Apple Music preview - ' + name; f.allow = 'autoplay *; encrypted-media *; fullscreen *; clipboard-write';
       f.height = 450; f.style.cssText = 'width:100%;border:0;border-radius:12px'; f.loading = 'lazy';
       f.src = 'https://embed.music.apple.com/us/album/' + id + '?theme=dark';
       return f;
     }
-    function show(name) {
+    function show(al) {
+      var name = al.name, source = onSite(name);
       rows = [];
       panel.textContent = '';
       panel.appendChild(el('p', 'eyebrow', 'Featured release'));
       panel.appendChild(el('h3', '', name));
-      var title = source && $('.heading-album', source), acts = el('div', 'actions');
-      if (title && title.textContent.trim() === name) {
+      var acts = el('div', 'actions');
+      if (source) {
         var ol = el('ol', 'bz-list');
         $$('.track-list-item', source).forEach(function (li) {
           var a = $('a[data-zoogle-track]', li);
@@ -169,7 +228,7 @@
           b.appendChild(c); b.appendChild(el('span', '', a.dataset.title)); b.appendChild(el('small', '', a.dataset.duration));
           b.addEventListener('click', function () {
             var w = li.closest('.zoogle-music-player');
-            if (li.classList.contains('current') && w.classList.contains('playing')) $('.player .play-button', w).click(); else a.click();
+            if (li.classList.contains('current') && w.classList.contains('playing')) $('.player .play-button', w).click(); else fadeInto(function () { a.click(); });
           });
           rows.push({ li: li, b: b, c: c });
           var item = el('li'); item.appendChild(b); ol.appendChild(item);
@@ -182,9 +241,9 @@
           buy.addEventListener('click', function () { (form.classList.contains('in-cart') ? $('.if-in-cart', form) : add).click(); });
           acts.appendChild(buy);
         }
-      } else panel.appendChild(apple(name));
+      } else panel.appendChild(apple(name, al.id));
       var link = el('a', 'textlink', 'Open in Apple Music');
-      link.href = 'https://music.apple.com/us/album/' + ALBUMS[name]; link.target = '_blank'; link.rel = 'noreferrer';
+      link.href = 'https://music.apple.com/us/album/' + al.id; link.target = '_blank'; link.rel = 'noreferrer';
       acts.appendChild(link); panel.appendChild(acts);
       paint();
     }
@@ -196,13 +255,21 @@
         r.b.setAttribute('aria-label', (on ? 'Pause ' : 'Play ') + r.b.children[1].textContent.trim());
       });
     }
-    $$('.album-select', box).forEach(function (b) {
-      b.addEventListener('click', function () {
-        $$('.album-select', box).forEach(function (o) { o.classList.toggle('selected', o === b); o.setAttribute('aria-pressed', String(o === b)); });
-        show($('strong', b).textContent);
-      });
+    show(ALBUMS[0]);
+    // Apple's player can't be controlled from here, but clicking into it moves the focus there: fade our music away.
+    var inApple = false;
+    on(window, 'blur', function () {
+      setTimeout(function () {
+        var f = $('iframe', panel);
+        if (f && document.activeElement === f) { inApple = true; fadeAway(); }
+      }, 0);
     });
-    show('World On Fire');
+    // ...and if the visitor then starts the main player, reload Apple's player so the two never overlap.
+    on(document, 'click', function (e) {
+      var f = $('iframe', panel);
+      if (!inApple || !f || !e.target.closest('.zoogle-music-player')) return;
+      inApple = false; f.src = f.src;
+    }, true);
     var timer = setInterval(paint, 400);
     cleanup.push(function () { clearInterval(timer); });
   }

@@ -4,11 +4,11 @@ Separate from the Tots Mots app. Makes the Bandzoogle site match the approved Ch
 Bandzoogle keeps running the music, cart, checkout, memberships, mailing list and contact form entries.
 
 ## See it on this computer
-From the tots-mots-app folder in Command Prompt: `node dmezures-site\preview.mjs`, then open http://localhost:5199
+From this folder in Command Prompt: `node preview.mjs`, then open http://localhost:5199
 (read-only: cart, log-in and forms can't send from the preview).
 
 ## Put it on the site
-1. Publish with `node dmezures-site\publish.mjs` (needs the public GitHub repo `dmezures-site` with Pages turned on for `main`).
+1. Get the latest files with `git pull --ff-only`, commit your changes on `main`, then publish with `node publish.mjs` (needs the public GitHub repo `dmezures-site` with Pages turned on for `main`).
 2. Copy the line in `paste-into-bandzoogle.txt` into Bandzoogle: Edit Content > Pages > Site-wide settings > Headers & Metatags. Save.
 3. Visitors see no change. Open https://dmezures.com/?look=new to see it (`?look=old` turns it off).
 4. Test an add-to-cart, a free download, the mailing list, the booking form and member log-in.

@@ -1,13 +1,17 @@
-// Puts the saved (committed) dmezures-site folder online, where dmezures.com loads it from.
-// From the tots-mots-app folder in Command Prompt: node dmezures-site\publish.mjs
+// Puts the saved (committed) site files online, where dmezures.com loads them from.
+// From the dmezures-site folder in Command Prompt: node publish.mjs
 import { execFileSync } from 'node:child_process';
-const git = (args, input) => execFileSync('git', args, { encoding: 'utf8', input }).trim();
-const REPO = 'https://github.com/rmhentertainment-droid/dmezures-site.git';
-if (git(['status', '--porcelain', '--', ':/dmezures-site'])) console.log('Note: unsaved changes in dmezures-site are not included.');
-const tree = git(['rev-parse', 'HEAD:dmezures-site']);
-const live = git(['ls-remote', REPO, 'refs/heads/main']).split(/\s/)[0];
-if (live) git(['fetch', '-q', REPO, 'main']);
-if (live && git(['rev-parse', live + '^{tree}']) === tree) { console.log('Already up to date.'); process.exit(0); }
-const commit = git(['commit-tree', tree, ...(live ? ['-p', live] : []), '-F', '-'], git(['log', '-1', '--format=%B']));
-execFileSync('git', ['push', REPO, commit + ':refs/heads/main'], { stdio: 'inherit' });
-console.log('Published. dmezures.com picks it up within about 10 minutes.');
+import { fileURLToPath } from 'node:url';
+const cwd = fileURLToPath(new URL('.', import.meta.url));
+const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+const stop = why => { console.error('Nothing was published. ' + why); process.exit(1); };
+if (git('rev-parse', '--show-prefix')) stop('This folder is inside another project. Use the separate dmezures-site folder.');
+if (git('branch', '--show-current') !== 'main') stop('Switch to the main branch first: git switch main');
+if (git('status', '--porcelain')) stop('Some changes are not committed yet.');
+git('fetch', '-q', 'origin', 'main');
+if (git('rev-list', '--count', 'HEAD..origin/main') !== '0') stop('GitHub has newer changes. Get them first: git pull --ff-only');
+if (git('rev-parse', 'HEAD') === git('rev-parse', 'origin/main')) { console.log('Already up to date.'); process.exit(0); }
+if (git('ls-files', 'private')) stop('The private folder must never go online.');
+console.log('Publishing:\n' + git('log', '--format=- %s', 'origin/main..HEAD') + '\n' + git('diff', '--stat', 'origin/main', 'HEAD'));
+execFileSync('git', ['push', 'origin', 'main'], { cwd, stdio: 'inherit' });
+console.log('Published. dmezures.com usually picks it up within about 10 minutes.');

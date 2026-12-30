@@ -69,7 +69,7 @@
   // Short banners for the pages whose content comes from Bandzoogle.
   var BANNERS = {
     listen: ['Music worlds', 'World News<br><em>on Fire.</em>', 'Music and a companion novel explore the relationship between systems, power and human experience.'],
-    library: ['Original music', 'Music for<br><em>every mood.</em>', 'Browse the original Dmezures music library for inspiration.'],
+    library: ['Original music', 'Music for<br><em>every mood.</em>', 'Browse the original Dmezures music library for inspiration. <a class="textlink" href="/licensing">See how licensing works</a>'],
     archives: ['Original music', 'The <em>archives.</em>', '']
   };
   var TITLES = { dj: 'DJ & Events', 'family-events': 'Family & Private Events', churches: 'Churches & Organizations', 'private-events': 'Corporate & Special Events', booking: 'Contact & Booking' };
@@ -97,8 +97,8 @@
   var LOGO = '<span>DME<span class="logo-z">Z</span>URES<span class="dot">.</span></span>';
   var MENU = [
     ['/dj', 'DJ &amp; Events', [['/weddings', 'Weddings'], ['/family-events', 'Family &amp; private events'], ['/churches', 'Churches &amp; organizations'], ['/private-events', 'Corporate &amp; special events']]],
-    ['/music', 'Music', [['/library', 'Music library'], ['/listen', 'World News on Fire'], ['/archives', 'Archives'], ['/archives-search', 'Membership']]],
-    ['/production', 'Production'], ['/licensing', 'Licensing'], ['/experiences', 'Experiences'], ['/about', 'About']
+    ['/music', 'Music', [['/listen', 'World News on Fire'], ['/archives', 'Archives'], ['/archives-search', 'Membership']]],
+    ['/production', 'Production'], ['/library', 'Licensing'], ['/experiences', 'Experiences'], ['/about', 'About']
   ];
 
   function shell() {

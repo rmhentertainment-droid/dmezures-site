@@ -535,10 +535,17 @@ __SHOP_UI__
     var dock = $('#sticky-footer');
     var tracks = readTracks(dock ? sections.concat(dock) : sections);
     if (!tracks.length) return;
-    var more = null;
+    var more = null, clip = null;
     if (SHOP) {
-      var details = {};
+      var details = {}, there = {};
+      tracks.forEach(function (t) { there[t.id] = 1; });
       readCatalogue().forEach(function (r) { details[r.trackId] = r; });
+      // Licensed recordings come first, whether or not Bandzoogle also lists them on this page.
+      tracks = Object.keys(details).filter(function (id) { return !there[id]; }).map(function (id) {
+        var r = details[id];
+        return { id: id, li: null, a: null, title: r.title, by: '', tags: [], sets: [r.album], len: Core.clock(r.duration), secs: r.duration, href: '/track/' + id, form: null, free: null };
+      }).concat(tracks);
+      tracks.forEach(function (t, i) { t.n = i; if (details[t.id]) t.price = CFG.tiers[0].price.standard / 100; });
       tracks.forEach(function (t) {
         if (details[t.id]) adopt(t, details[t.id]);
         indexTrack(t);
@@ -638,6 +645,7 @@ __SHOP_UI__
       var r = t.row = el('li', 'dmz-row');
       var p = t.btn = el('button', 'dmz-play'); p.type = 'button';
       p.addEventListener('click', function () {
+        if (!t.li) { sample(t); return; }
         var w = t.li.closest('.zoogle-music-player');
         if (t.li.classList.contains('current') && w && w.classList.contains('playing')) $('.player .play-button', w).click();
         else t.a.click();
@@ -711,9 +719,28 @@ __SHOP_UI__
       $$('select', find).forEach(function (s) { s.value = ''; });
       draw();
     }
+    // Plays Bandzoogle's own preview clip for a recording that has no player on this page.
+    function others() { return $$('.zoogle-music-player.playing'); }
+    function sample(t) {
+      if (!clip) { clip = new Audio(); ['play', 'pause', 'ended', 'timeupdate', 'error'].forEach(function (n) { clip.addEventListener(n, tick); }); cleanup.push(function () { clip.pause(); }); }
+      if (clip.dmzId === t.id && !clip.paused) { clip.pause(); return; }
+      others().forEach(function (w) { var b = $('.player .play-button', w); if (b) b.click(); });
+      if (clip.dmzId !== t.id) { clip.src = '/player/tracks/' + t.id + '.mp3'; clip.dmzId = t.id; }
+      clip.dmzFrom = Date.now();
+      var go = clip.play(); if (go && go.catch) go.catch(function () { tick(); });
+    }
     function tick() {
+      // Music started anywhere else on the site takes over from a preview.
+      if (clip && !clip.paused && Date.now() - clip.dmzFrom > 1000 && others().length) clip.pause();
       tracks.forEach(function (t) {
-        var w = t.li.closest('.zoogle-music-player');
+        var w = t.li && t.li.closest('.zoogle-music-player');
+        if (!t.li) {
+          var on = !!clip && clip.dmzId === t.id, run = on && !clip.paused && !clip.ended;
+          t.row.classList.toggle('on', on && (run || clip.currentTime > 0));
+          if (t.going !== run) { t.going = run; t.btn.innerHTML = run ? ICON.pause : ICON.play; t.btn.setAttribute('aria-label', (run ? 'Pause ' : 'Play preview of ') + t.title.trim()); }
+          t.fill.style.width = on && clip.duration ? 100 * clip.currentTime / clip.duration + '%' : '0';
+          return;
+        }
         var cur = !!w && t.li.classList.contains('current') && (w.classList.contains('playing') || w.dataset.dmzUsed === '1');
         var going = cur && w.classList.contains('playing');
         if (going) w.dataset.dmzUsed = '1';
@@ -771,7 +798,7 @@ __SHOP_UI__
 
   function safely(fn) { try { fn(); } catch (e) { if (window.console) console.warn('Dmezures redesign skipped a step:', e); } }
   function undo() { cleanup.splice(0).forEach(safely); $$('#dmz-top,#dmz-main,#dmz-foot,.dmz-dialog').forEach(function (n) { n.remove(); }); }
-  function start() { dress(); if (!document.body) return; safely(shell); safely(player); safely(booking); safely(crate); if (SHOP) { safely(membership); safely(retired); safely(trackPage); safely(payStep); } }
+  function start() { dress(); if (!document.body) return; safely(shell); safely(player); safely(booking); safely(crate); if (SHOP) { safely(membership); safely(retired); safely(trackPage); safely(payStep); safely(productPage); } }
 
   dress();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

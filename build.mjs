@@ -18,7 +18,7 @@ for (const k in pages) pages[k] = pages[k]
 const esc = s => JSON.stringify(s).replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 // Licensing, membership and DJ: one config file, one rules file, one interface file.
 const config = JSON.parse(read('src/commerce.config.json'));
-const shop = read('src/commerce-ui.js').replace('__CONFIG__', () => esc(config)).replace('__CORE__', () => read('src/commerce-core.js').replace(/^if \(typeof module.*$/m, ''));
+const shop = read('src/commerce-ui.js').replace('__CONFIG__', () => esc(config)).replace('__CATALOGUE__', () => esc(JSON.parse(read('src/catalogue.json')))).replace('__CORE__', () => read('src/commerce-core.js').replace(/^if \(typeof module.*$/m, ''));
 const js = read('src/dmezures.src.js').replace('__SHOP_UI__', () => shop).replace('__CSS__', () => esc(css)).replace('__PAGES__', () => esc(pages).replace(/<\//g, '<\\/'));
 if (/[^\x00-\x7f]/.test(js)) throw new Error('Unescaped character in the script');
 new Function(js);

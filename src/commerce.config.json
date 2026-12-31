@@ -48,19 +48,19 @@
     "Stems are not included. You can request them after buying a license, subject to availability."
   ],
   "agreements": {
-    "indie": { "version": "2026-12-30.3", "status": "approved", "url": "" },
-    "professional": { "version": "2026-12-30.3", "status": "approved", "url": "" }
+    "indie": { "version": "2026-12-30.3", "status": "approved", "url": "https://rmhentertainment-droid.github.io/dmezures-site/agreements/indie-2026-12-30.3.pdf" },
+    "professional": { "version": "2026-12-30.3", "status": "approved", "url": "https://rmhentertainment-droid.github.io/dmezures-site/agreements/professional-2026-12-30.3.pdf" }
   },
   "tax": { "enabled": false, "licenseCode": "" },
-  "consent": { "version": "draft", "text": "I have read the {tier} agreement (version {version}) and the site Terms, my project details are accurate, and I agree to both." },
+  "consent": { "version": "2026-12-31", "text": "I have read the {tier} agreement (version {version}) and the site Terms, my project details are accurate, and I agree to both." },
   "siteTerms": "https://dmezures.com/site-terms",
   "support": { "email": "ryanh@dmezures.com" },
-  "checkout": { "mode": "bandzoogle", "serviceUrl": "", "products": { "indie": "", "professional": "" } },
+  "checkout": { "mode": "bandzoogle", "serviceUrl": "", "products": { "indie": "https://dmezures.com/product/1685561-indie-sync-license", "professional": "https://dmezures.com/product/1685562-professional-sync-license" } },
   "membership": {
-    "monthly": { "price": 1900, "tierId": "", "returnUrl": "/member-archive" },
+    "monthly": { "price": 1900, "tierId": "19946", "returnUrl": "/backstage-archive" },
     "yearly": { "price": 19000, "checkoutUrl": "" },
     "enabled": false,
-    "retiredPages": ["archives-search"],
+    "retiredPages": ["archives-search", "backstage-archive"],
     "benefits": [
       "Preferred pricing on every sync license",
       "Preferred DJ rate",
@@ -75,5 +75,5 @@
     ]
   },
   "dj": { "standard": 20000, "member": 18000, "minHours": 2, "line": "Vibe without vulgarity" },
-  "catalogue": { "memberPage": "/member-archive", "publicPage": "/library" }
+  "catalogue": { "memberPage": "/backstage-archive", "publicPage": "/library" }
 }

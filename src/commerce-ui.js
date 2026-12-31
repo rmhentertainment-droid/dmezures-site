@@ -1,5 +1,7 @@
   /* ==== licensing, membership and DJ. Every price, limit and agreement comes from CFG (src/commerce.config.json). ==== */
   var CFG = __CONFIG__;
+  // Only recordings marked Yes under "Approved to publish" in the master sheet. Everything here is public.
+  var CATALOGUE = __CATALOGUE__;
   __CORE__
   var Core = DmzCore, cash = Core.money;
   var safe = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
@@ -14,7 +16,8 @@
   function member() {
     if (memberCheck) return memberCheck;
     var out = { active: false, pass: '', records: [] };
-    if (root.classList.contains('not-logged-in')) return (memberCheck = Promise.resolve(out));
+    // Member prices stay off everywhere until membership opens and Bandzoogle charges them.
+    if (!CFG.membership.enabled || root.classList.contains('not-logged-in')) return (memberCheck = Promise.resolve(out));
     memberCheck = fetch(CFG.catalogue.memberPage, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
       var d = new DOMParser().parseFromString(html, 'text/html'), m = $('script[data-dmz-member]', d);
       if (m) { var j = JSON.parse(m.textContent); out.active = j.active === true; out.pass = j.pass || ''; out.records = readCatalogue(d); }
@@ -23,20 +26,18 @@
     return memberCheck;
   }
   function readCatalogue(doc) {
-    var list = [];
+    var list = CATALOGUE.slice();
     $$('script[data-dmz-catalogue]', doc || document).forEach(function (s) { try { list = list.concat(JSON.parse(s.textContent)); } catch (e) { if (window.console) console.warn('Catalogue block could not be read', e); } });
     return Core.unique(list);
   }
   function findRecord(id) {
     var here = readCatalogue().filter(function (r) { return r.trackId === id; })[0];
     if (here) return Promise.resolve(here);
-    return Promise.all([
-      fetch(CFG.catalogue.publicPage, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (h) { return readCatalogue(new DOMParser().parseFromString(h, 'text/html')); }).catch(function () { return []; }),
-      member().then(function (m) { return m.records; })
-    ]).then(function (x) { return x[0].concat(x[1]).filter(function (r) { return r.trackId === id; })[0] || null; });
+    return member().then(function (m) { return m.records.filter(function (r) { return r.trackId === id; })[0] || null; });
   }
 
   /* ---- page content ---- */
+  var LATER = CFG.membership.enabled ? '' : ' once membership opens';
   function claimHelp() {
     return '<aside class="claim-box"><p class="eyebrow">YouTube Content ID</p><h3>Got a claim on your video?</h3><p>Send us a screenshot of the claim, the recording name, your video link and how you are using the music, plus your order or license ID if you have it. We review your license and ask YouTube or its claiming administrator to release valid claims. Release timing is up to them.</p>' +
       '<a class="textlink" href="/claim-support">Get claim support</a></aside>';
@@ -62,7 +63,7 @@
   function licensingPage() {
     return '<section class="sub-hero licensing"><div><p class="eyebrow">Music licensing</p><h1>Find it. License it.<br><em>Use it.</em></h1><p>Pick a recording, tell us about your project and get the right rights package.</p><div class="actions"><a class="btn" href="/library">Explore the music library</a><a class="btn btn-outline" href="/booking?type=Custom+license">Request a custom quote</a></div></div></section>' +
       '<section class="section"><h2>Two licenses. <em>Clear limits.</em></h2>' + soon() + '<div class="price-grid">' + CFG.tiers.map(function (t) {
-        return '<article class="price-card"><h3>' + t.name + '</h3><p class="price">' + cash(t.price.standard) + '</p><p class="member-price">' + cash(t.price.member) + ' for active members</p><p>' + t.summary + '</p></article>';
+        return '<article class="price-card"><h3>' + t.name + '</h3><p class="price">' + cash(t.price.standard) + '</p><p class="member-price">' + cash(t.price.member) + ' for ' + (LATER ? 'members' + LATER : 'active members') + '</p><p>' + t.summary + '</p></article>';
       }).join('') + '<article class="price-card quiet"><h3>Custom license</h3><p class="price">Quote</p><p class="member-price">Same for members</p><p>For larger projects, exclusivity, buyouts and commissioned music.</p><a class="textlink" href="/booking?type=Custom+license">Tell us what you need</a></article></div>' +
       tierRows() + '<ul class="detail-list">' + CFG.terms.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></section>' +
       '<section class="section claim-wrap">' + claimHelp() + '</section>' +
@@ -87,7 +88,7 @@
   function djRates() {
     var D = CFG.dj;
     return '<section class="section dj-rate"><div><p class="eyebrow">' + D.line + '</p><h2>Professional DJ entertainment <em>from ' + cash(D.standard) + '/hr.</em></h2><p>For weddings, churches, family celebrations and community events. Final equipment, travel, larger-event and wedding quotes are confirmed with you directly.</p></div>' +
-      '<article class="price-card"><p class="price">' + cash(D.standard) + '<small>/hr</small></p><p>' + D.minHours + '-hour minimum, from ' + cash(D.standard * D.minHours) + '</p><p class="member-price">Members enjoy ' + cash(D.member) + '/hr, from ' + cash(D.member * D.minHours) + '</p><a class="btn" href="/booking?type=Private+%2F+other+event">Check availability &amp; request a quote</a><p class="form-note">No deposit is taken here. Your date is held only once we confirm it.</p></article></section>';
+      '<article class="price-card"><p class="price">' + cash(D.standard) + '<small>/hr</small></p><p>' + D.minHours + '-hour minimum, from ' + cash(D.standard * D.minHours) + '</p><p class="member-price">' + (LATER ? cash(D.member) + '/hr for members' + LATER + ', from ' : 'Members enjoy ' + cash(D.member) + '/hr, from ') + cash(D.member * D.minHours) + '</p><a class="btn" href="/booking?type=Private+%2F+other+event">Check availability &amp; request a quote</a><p class="form-note">No deposit is taken here. Your date is held only once we confirm it.</p></article></section>';
   }
   function claimPage() {
     return '<section class="section booking-layout"><div class="booking-intro"><p class="eyebrow">YouTube Content ID</p><h1>Claim <em>support.</em></h1><p>If your licensed video gets a claim, send us the details. We review your license and ask YouTube or its claiming administrator to release valid claims.</p><div class="booking-notice"><h3>What to have ready</h3><p>A screenshot of the claim, the recording name, your video link, how you use the music, and your order or license ID if you have it.</p></div><p class="micro">YouTube and its administrators decide when a claim is released, so we can\'t promise timing or claim-free uploads.</p></div>' +
@@ -169,6 +170,9 @@
       var outer = el('div', 'dz'), s = el('section', 'section'); outer.id = 'dmz-track'; outer.appendChild(s);
       s.appendChild(el('p', 'eyebrow', 'Dmezures')); s.appendChild(el('h2', '', Core.fullTitle(r)));
       s.appendChild(licenseButton(r)); s.appendChild(facts(r)); wrap.insertBefore(outer, wrap.firstChild);
+      // The license above is the only offer for this recording. Bandzoogle's own record is left as it is.
+      $$('form.salable-item, .track-action', wrap).forEach(function (n) { n.classList.add('dmz-src'); });
+      cleanup.push(function () { $$('.dmz-src', wrap).forEach(function (n) { n.classList.remove('dmz-src'); }); });
     });
   }
 
@@ -315,7 +319,7 @@
       $$('[data-for]', box).forEach(function (d) { d.hidden = d.dataset.for !== term; });
       join.disabled = !url();
       join.textContent = url() ? 'Become a member, ' + cash(M[term].price) + (term === 'yearly' ? '/year' : '/month') : 'Membership opens soon';
-      note.textContent = 'You will be charged ' + cash(M[term].price) + (term === 'yearly' ? ' today and every year' : ' today and every month') + (CFG.tax.enabled ? ', plus any sales tax,' : '') + ' until you cancel.' + (term === 'yearly' ? ' We set up yearly access by hand after payment.' : '');
+      note.textContent = !url() ? 'Nothing is charged yet. Member prices start when membership opens.' : 'You will be charged ' + cash(M[term].price) + (term === 'yearly' ? ' today and every year' : ' today and every month') + (CFG.tax.enabled ? ', plus any sales tax,' : '') + ' until you cancel.' + (term === 'yearly' ? ' We set up yearly access by hand after payment.' : '');
     }
     radios.forEach(function (b, i) {
       b.addEventListener('click', function () { term = b.dataset.term; draw(); });
@@ -331,19 +335,31 @@
   function payStep() {
     var o = due.get(), old = $('#dmz-due'); if (old) old.remove();
     if (!SHOP || !o || new URLSearchParams(location.search).get('type') === REGISTER) return;
-    var n = el('aside', 'dz dmz-due'); n.id = 'dmz-due'; n.setAttribute('aria-label', 'Finish your license');
+    var here = new URL(o.url, location.href).pathname === location.pathname;
+    var n = el('aside', 'dz dmz-due' + (here ? ' here' : '')); n.id = 'dmz-due'; n.setAttribute('aria-label', 'Finish your license');
     var text = el('div'); text.appendChild(el('strong', '', 'Last step: pay for your license')); text.appendChild(el('p', '', o.label + '. License ID ' + o.id + '. Pay with the same email you registered. We then check your registration and email the WAV.'));
-    var pay = el('button', 'btn', 'Pay ' + o.price); pay.type = 'button'; pay.addEventListener('click', function () { go(o.url); });
+    var pay = el(here ? 'span' : 'button', here ? 'muted' : 'btn', here ? 'Add the license to your cart on this page, then check out.' : 'Pay ' + o.price); if (!here) { pay.type = 'button'; pay.addEventListener('click', function () { go(o.url); }); }
     var close = el('button', 'textlink', 'I\u2019ve paid, or close'); close.type = 'button'; close.addEventListener('click', function () { due.set(null); n.remove(); });
     [text, pay, close].forEach(function (x) { n.appendChild(x); });
-    document.body.appendChild(n); cleanup.push(function () { n.remove(); });
+    var spot = here && ($('#page-content-wrap') || $('#content'));
+    if (spot) spot.parentNode.insertBefore(n, spot); else document.body.appendChild(n);
+    cleanup.push(function () { n.remove(); });
   }
 
-  // The earlier plans are closed to new sign-ups. Current members who are logged in never see this: Bandzoogle shows them the page itself.
+  // Someone who opens a license product without registering is told what is missing. Orders without a registration are held by hand.
+  function productPage() {
+    var P = CFG.checkout.products, mine = Object.keys(P).filter(function (k) { return P[k] && new URL(P[k], 'https://dmezures.com').pathname === location.pathname; })[0], wrap = $('#page-content-wrap') || $('#content');
+    if (!mine || !wrap || $('#dmz-first')) return;
+    var o = due.get(); if (o && new URL(o.url, location.href).pathname === location.pathname) return;
+    var n = part('dmz-first', '<section class="section"><div class="claim-box"><h3>Register your project first</h3><p>This license covers one recording in one project. Choose the recording in the library, tell us about the project and accept the agreement. Then you come back here to pay. We hold any order that has no registration until we have those details.</p><a class="btn" href="/library">Choose a recording</a></div></section>');
+    wrap.parentNode.insertBefore(n, wrap); cleanup.push(function () { n.remove(); });
+  }
+
+  // The earlier plans are retired, and Bandzoogle still lists them wherever a page needs a membership. Logged-in members never see this: Bandzoogle shows them the page itself.
   function retired() {
     var page = $('#page-root.subscriptions-splash'), wrap = $('#page-content-wrap');
     if (!page || !wrap || CFG.membership.retiredPages.indexOf(page.dataset.slug) < 0 || $('#dmz-retired')) return;
-    var n = part('dmz-retired', '<section class="section"><p class="eyebrow">Membership</p><h1>This plan is closed to <em>new members.</em></h1><p>If you already have it, log in and keep using it as before.</p><div class="actions"><a class="btn" href="/user_sessions/new" data-turbo="false">Member log in</a><a class="btn btn-outline" href="/membership">See the current membership</a></div></section>');
+    var n = part('dmz-retired', '<section class="section"><p class="eyebrow">Backstage Pass</p><h1>' + (CFG.membership.enabled ? 'This page is for <em>members.</em>' : 'Membership <em>opens soon.</em>') + '</h1><p>This page is part of the Dmezures membership. The earlier Starter and Pro plans are retired.</p><div class="actions"><a class="btn" href="/user_sessions/new" data-turbo="false">Member log in</a><a class="btn btn-outline" href="/membership">See the membership</a></div></section>');
     wrap.parentNode.insertBefore(n, wrap); wrap.classList.add('dmz-src');
     cleanup.push(function () { n.remove(); wrap.classList.remove('dmz-src'); });
   }

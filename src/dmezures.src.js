@@ -333,17 +333,96 @@
     });
   }
 
+  /* ---- track descriptions ---- */
+  // Each track's description, ISRC and album are only on its own Bandzoogle page, so the library reads those pages.
+  // A copy is kept in the browser and refreshed hourly, so edits made in Bandzoogle show up by themselves.
+  var FRESH = 36e5;
+  var SOUNDS = { piano: 'piano|keys|rhodes', guitar: 'guitar', bass: 'bass|sub bass|808', drums: 'drum|percussion|kick|snare|hihat', synth: 'synth', strings: 'strings|violin|cello|pizzicato|pizzacato', horns: 'horn|brass|trumpet|trombone', woodwinds: 'sax|flute|reed|clarinet|woodwind', bells: 'bell|chime', harp: 'harp|harps', choir: 'choir|choral', vocals: 'vocal|vocals|voice|singer' };
+  // Licensing instructions repeated on nearly every track. Left in, words like "people" or "membership" would match everything.
+  var LEGAL = [/https?:\/\/\S+/gi, /\bwww\.\S+/gi, /use this licen[sc]e for projects[^.]*\.?/gi, /downloading this track means[^.:]*(listed at)?[:.]?/gi,
+    /you must register your use[^.]*\.?/gi, /the track is available for unlimited[^.]*\.?/gi, /start a membership by going to:?/gi, /please send us a request at/gi, /licensing info:/gi];
+  function norm(s) {
+    return ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u2018\u2019']/g, '')
+      .replace(/\br\s*(&|and|n)\s*b\b/g, 'rnb').replace(/hip[\s-]*hop/g, 'hiphop').replace(/\blo[\s-]*fi\b/g, 'lofi').replace(/hi[\s-]*hat/g, 'hihat')
+      .replace(/\bbmp\b/g, 'bpm').replace(/(\d)\s*bpm\b/g, '$1 bpm').replace(/\bbpm(\d)/g, 'bpm $1').replace(/licence/g, 'license')
+      .replace(/\b(slow|mid|up)[\s-]*tempo/g, '$1tempo').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  }
+  function codes(s) { return (String(s || '').toUpperCase().match(/\b[A-Z]{2}[- ]?[A-Z0-9]{3}[- ]?\d{2}[- ]?\d{5}\b/g) || []).map(squash); }
+  function squash(s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  // Words match from their start ("synth" finds "synths"); numbers match whole, so 95 is never found inside 1995.
+  function has(text, word) { return text.indexOf(' ' + word + (/^\d+$/.test(word) ? ' ' : '')) > -1; }
+  function hasTerm(text, term) { return text.indexOf(' ' + term + ' ') > -1; }
+  function readInfo(html) {
+    var d = new DOMParser().parseFromString(html, 'text/html'), album = $('.track-credits a[href*="/album/"]', d);
+    $$('.track-description br', d).forEach(function (b) { b.replaceWith('\n'); });
+    return {
+      text: $$('.track-description', d).filter(function (n) { return !n.classList.contains('track-credits'); }).map(function (n) { return n.textContent.trim(); }).join('\n'),
+      album: album ? album.textContent.trim() : ''
+    };
+  }
+  // Fills in everything that search and the filters look at.
+  function describe(t, info) {
+    var text = info.text;
+    LEGAL.forEach(function (r) { text = text.replace(r, ' '); });
+    t.isrc = codes(t.title + '\n' + info.text);
+    t.about = norm([t.tags.join(' . '), text].join(' . '));
+    t.text = norm([t.title, t.by, t.sets.join(' . '), info.album, t.tags.join(' . '), text, t.isrc.join(' ')].join(' . '));
+    var bpm = t.text.match(/ bpm (\d{2,3}) /) || t.text.match(/ (\d{2,3}) bpm /);
+    t.bpm = bpm ? +bpm[1] : 0;
+    t.tempo = Object.keys(TEMPOS).filter(function (k) { return t.tags.indexOf(k) > -1; })[0] ||
+      Object.keys(TEMPOS).filter(function (k) { return hasTerm(t.about, k); })[0] ||
+      (t.bpm ? t.bpm < 90 ? 'slowtempo' : t.bpm < 120 ? 'midtempo' : 'uptempo' : '');
+    t.sounds = Object.keys(SOUNDS).filter(function (k) { return SOUNDS[k].split('|').some(function (w) { return has(t.about, w); }); });
+  }
+  function searchFor(query) {
+    var code = squash(query).replace(/^isrc/, ''), skip = ' a an and by for in isrc of on or the to with ';
+    var words = norm(query).trim().split(' ').filter(Boolean);
+    var main = words.filter(function (w) { return skip.indexOf(' ' + w + ' ') < 0; });
+    if (main.length || words.join() === 'isrc') words = main;
+    // "horns" should also find "french horn"
+    words = words.map(function (w) { return w.length > 3 && /[^su]s$/.test(w) ? w.slice(0, -1) : w; });
+    return function (t) {
+      return (code.length > 4 && /\d/.test(code) && t.isrc.some(function (c) { return c.indexOf(code) > -1; })) ||
+        words.every(function (w) { return has(t.text, w); });
+    };
+  }
+  // Calls each(track, info) as pages arrive, then done(number that could not be read).
+  function loadInfo(tracks, each, done) {
+    var kept = {}, live = true, left = 0, failed = 0, now = Date.now();
+    try { kept = JSON.parse(store.get('dmz-info')) || {}; } catch (e) {}
+    var queue = tracks.filter(function (t) {
+      var k = kept[t.id];
+      if (k) each(t, k);
+      return t.href && !(k && now - k.at < FRESH);
+    });
+    function next() {
+      var t = queue.shift();
+      if (!t) { if (!left && live) { live = false; store.set('dmz-info', JSON.stringify(kept)); done(failed); } return; }
+      left++;
+      fetch(new URL(t.href, location.href).pathname, { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.text();
+      }).then(function (html) {
+        var i = readInfo(html); i.at = now; kept[t.id] = i;
+        if (live) each(t, i);
+      }).catch(function () { if (!kept[t.id]) failed++; }).then(function () { left--; if (live) next(); });
+    }
+    cleanup.push(function () { if (live) store.set('dmz-info', JSON.stringify(kept)); live = false; });
+    for (var i = 0; i < 5; i++) next();
+  }
+
   /* ---- library ---- */
   function readTracks(sections) {
     var byId = {}, list = [];
     sections.forEach(function (sec) {
       var name = $('.row-title', sec);
-      name = name ? name.textContent.trim() : 'Library';
+      // The player at the bottom of the site has no title: its tracks are filed under their album once that is read.
+      name = name ? name.textContent.trim() : sec.id === 'sticky-footer' ? '' : 'Library';
       $$('.track-list-item', sec).forEach(function (li) {
         var a = $('a[data-zoogle-track]', li);
         if (!a) return;
         var id = a.dataset.id;
-        if (byId[id]) { if (byId[id].sets.indexOf(name) < 0) byId[id].sets.push(name); return; }
+        if (byId[id]) { if (name && byId[id].sets.indexOf(name) < 0) byId[id].sets.push(name); return; }
         var raw = (a.dataset.artist || '').trim(), tags = [], by = '';
         // The artist field holds either a comma list of tags or a real artist name.
         if (raw.indexOf(',') > -1 || raw[0] === '#') {
@@ -351,18 +430,17 @@
         } else by = raw;
         var link = $('.track-title a', li), bits = (a.dataset.duration || '0:00').split(':');
         var t = {
-          id: id, li: li, a: a, title: a.dataset.title, by: by, tags: tags, sets: [name],
+          id: id, li: li, a: a, title: a.dataset.title, by: by, tags: tags, sets: name ? [name] : [],
           len: a.dataset.duration || '', secs: bits.reduce(function (s, n) { return s * 60 + (+n || 0); }, 0),
           href: link ? link.href : '', form: $('.track-action form', li), free: $('.track-action a.download', li), n: list.length
         };
-        t.tempo = Object.keys(TEMPOS).filter(function (k) { return tags.indexOf(k) > -1; })[0] || '';
         t.price = t.form ? parseFloat(t.form.dataset.minPrice) : t.free ? 0 : null;
         if (isNaN(t.price)) t.price = null;
-        t.text = [t.title, by, tags.join(' '), name].join(' ').toLowerCase();
         byId[id] = t;
         list.push(t);
       });
     });
+    list.forEach(function (t) { describe(t, { text: '', album: '' }); });
     return list;
   }
 
@@ -412,18 +490,19 @@
     if (view().own || !wrap || $('#dmz-crate')) return;
     var sections = $$('moda-section', wrap).filter(function (s) { return $('.display-mini-player .track-list-item', s); });
     if (!sections.length) return;
-    var tracks = readTracks(sections);
+    var dock = $('#sticky-footer');
+    var tracks = readTracks(dock ? sections.concat(dock) : sections);
     if (!tracks.length) return;
 
     var params = new URLSearchParams(location.search);
     var shared = (params.get('shortlist') || '').split(',').filter(Boolean);
-    var state = { q: '', mood: '', genre: '', tempo: '', set: '', sort: '', only: shared.length ? 'shared' : '' };
+    var state = { q: '', mood: '', genre: '', tempo: '', sound: '', set: '', sort: '', only: shared.length ? 'shared' : '' };
     var box = el('div'); box.id = 'dmz-crate';
     var top = el('div', 'dmz-top');
     var head = el('h2'); head.innerHTML = 'Find your next <em>soundtrack.</em>'; top.appendChild(head);
     var find = el('div', 'dmz-find');
     var q = el('input', 'dmz-q');
-    q.type = 'search'; q.id = 'dmz-q'; q.placeholder = 'Title, mood or genre';
+    q.type = 'search'; q.id = 'dmz-q'; q.placeholder = 'Title, ISRC or any keyword';
     q.setAttribute('aria-label', 'Search the library');
     find.appendChild(q);
 
@@ -436,25 +515,47 @@
       (place || find).appendChild(s);
       return s;
     }
-    var count = {}, sets = [];
-    tracks.forEach(function (t) {
-      t.tags.forEach(function (g) { count[g] = (count[g] || 0) + 1; });
-      t.sets.forEach(function (s) { if (sets.indexOf(s) < 0) sets.push(s); });
-    });
-    var known = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1); });
-    var genres = known.filter(function (g) { return GENRES.indexOf(g) > -1; });
-    var moods = known.filter(function (g) { return genres.indexOf(g) < 0 && !TEMPOS[g] && !/^\d+$/.test(g); });
-    var setPick = picker('set', 'All collections', sets.map(function (s) { return [s, s]; }));
-    if (genres.length) picker('genre', 'Any genre', genres.map(function (g) { return [g, g]; }));
+    var setPick = picker('set', 'All collections', []), genrePick = picker('genre', 'Any genre', []);
     picker('tempo', 'Any tempo', Object.keys(TEMPOS).map(function (k) { return [k, TEMPOS[k] + 'tempo']; }));
+    var soundPick = picker('sound', 'Any instrument', []);
     top.appendChild(find);
-    var chips = el('div', 'dmz-chips');
+    var chips = el('div', 'dmz-chips'), moods = [];
     chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Mood');
-    moods.slice(0, 14).forEach(function (m) {
-      var b = el('button', '', m); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', function () { state.mood = state.mood === m ? '' : m; draw(); });
-      chips.appendChild(b);
-    });
+    function fill(s, names, key) {
+      while (s.options.length > 1) s.remove(1);
+      names.forEach(function (o) { var n = el('option', '', o); n.value = o; s.appendChild(n); });
+      s.hidden = !names.length;
+      s.value = state[key];
+    }
+    // Offers only choices that lead somewhere; runs again once the descriptions have been read.
+    function options() {
+      var count = {}, sets = [];
+      tracks.forEach(function (t) {
+        t.tags.forEach(function (g) { count[g] = (count[g] || 0) + 1; });
+        t.sets.forEach(function (s) { if (sets.indexOf(s) < 0) sets.push(s); });
+      });
+      var known = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1); });
+      moods = known.filter(function (g) { return GENRES.indexOf(g) < 0 && !TEMPOS[g] && !/^\d+$/.test(g); }).slice(0, 14);
+      tracks.forEach(function (t) {
+        t.genres = GENRES.filter(function (g) { return t.tags.indexOf(g) > -1 || hasTerm(t.about, norm(g).trim()); });
+        t.moods = moods.filter(function (m) { return t.tags.indexOf(m) > -1 || hasTerm(t.about, norm(m).trim()); });
+      });
+      function rank(names, key) {
+        var n = {};
+        tracks.forEach(function (t) { t[key].forEach(function (g) { n[g] = (n[g] || 0) + 1; }); });
+        return names.filter(function (g) { return n[g]; }).sort(function (a, b) { return n[b] - n[a]; });
+      }
+      fill(setPick, sets, 'set');
+      fill(genrePick, rank(GENRES, 'genres'), 'genre');
+      fill(soundPick, rank(Object.keys(SOUNDS), 'sounds'), 'sound');
+      if (chips.childNodes.length) return;
+      moods.forEach(function (m) {
+        var b = el('button', '', m); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', function () { state.mood = state.mood === m ? '' : m; draw(); });
+        chips.appendChild(b);
+      });
+    }
+    options();
     top.appendChild(chips);
     box.appendChild(top);
 
@@ -473,6 +574,7 @@
     [tally, clear, copy, mine].forEach(function (n) { bar.appendChild(n); });
     picker('sort', 'Library order', [['title', 'Title A to Z'], ['short', 'Shortest first'], ['cheap', 'Lowest price']], bar);
     box.appendChild(bar);
+    var reading = true, missed = 0;
     var ol = el('ol', 'dmz-rows'), none = el('p', 'dmz-none', 'No tracks match. Try fewer filters or a different word.');
     box.appendChild(ol); box.appendChild(none);
 
@@ -501,16 +603,15 @@
         .forEach(function (c) { r.appendChild(c); });
     });
 
-    function match(t, ids) {
-      var words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
-      return words.every(function (w) { return t.text.indexOf(w) > -1; }) &&
-        (!state.mood || t.tags.indexOf(state.mood) > -1) && (!state.genre || t.tags.indexOf(state.genre) > -1) &&
-        (!state.tempo || t.tempo === state.tempo) && (!state.set || t.sets.indexOf(state.set) > -1) &&
+    function match(t, ids, asked) {
+      return asked(t) &&
+        (!state.mood || t.moods.indexOf(state.mood) > -1) && (!state.genre || t.genres.indexOf(state.genre) > -1) &&
+        (!state.sound || t.sounds.indexOf(state.sound) > -1) && (!state.tempo || t.tempo === state.tempo) && (!state.set || t.sets.indexOf(state.set) > -1) &&
         (state.only !== 'mine' || ids.indexOf(t.id) > -1) && (state.only !== 'shared' || shared.indexOf(t.id) > -1);
     }
     function draw() {
-      var ids = saved();
-      var show = tracks.filter(function (t) { return match(t, ids); });
+      var ids = saved(), asked = searchFor(state.q);
+      var show = tracks.filter(function (t) { return match(t, ids, asked); });
       var price = function (t) { return t.price == null ? 1e9 : t.price; };
       show.sort({
         title: function (a, b) { return a.title.localeCompare(b.title); },
@@ -521,15 +622,15 @@
       show.forEach(function (t) { ol.appendChild(t.row); });
       tracks.forEach(function (t) { t.save.setAttribute('aria-pressed', String(ids.indexOf(t.id) > -1)); });
       $$('button', chips).forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === state.mood)); });
-      none.hidden = !!show.length;
-      tally.textContent = (state.only === 'shared' ? 'Shared shortlist: ' : '') + show.length + (show.length === 1 ? ' track' : ' tracks');
-      clear.hidden = !(state.q || state.mood || state.genre || state.tempo || state.set || state.only);
+      none.hidden = !!show.length || reading;
+      tally.textContent = (state.only === 'shared' ? 'Shared shortlist: ' : '') + show.length + (show.length === 1 ? ' track' : ' tracks') + (reading ? ', still reading descriptions\u2026' : missed ? '. ' + missed + ' descriptions could not be read' : '');
+      clear.hidden = !(state.q || state.mood || state.genre || state.tempo || state.sound || state.set || state.only);
       mine.textContent = state.only === 'mine' ? 'Show all tracks' : 'My shortlist (' + ids.length + ')';
       copy.hidden = !ids.length;
       tick();
     }
     function reset() {
-      ['q', 'mood', 'genre', 'tempo', 'set', 'only'].forEach(function (k) { state[k] = ''; });
+      ['q', 'mood', 'genre', 'tempo', 'sound', 'set', 'only'].forEach(function (k) { state[k] = ''; });
       q.value = '';
       $$('select', find).forEach(function (s) { s.value = ''; });
       draw();
@@ -583,6 +684,11 @@
     cleanup.push(function () { sections.forEach(function (s) { s.classList.remove('dmz-src'); }); });
     draw();
     fromHash(location.hash);
+    loadInfo(tracks, function (t, info) {
+      if (!t.sets.length && info.album) t.sets.push(info.album);
+      describe(t, info);
+      if (state.q) draw();
+    }, function (failed) { reading = false; missed = failed; options(); draw(); });
   }
 
   function safely(fn) { try { fn(); } catch (e) { if (window.console) console.warn('Dmezures redesign skipped a step:', e); } }

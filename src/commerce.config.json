@@ -1,0 +1,79 @@
+{
+  "currency": "USD",
+  "tiers": [
+    {
+      "id": "indie", "name": "Indie Sync", "price": { "standard": 7900, "member": 5900 },
+      "summary": "For creators, client videos, podcasts and smaller films.",
+      "limits": {
+        "organic": { "territory": "worldwide" },
+        "film": { "maxBudget": 100000 },
+        "paid_digital": { "maxSpend": 5000, "maxMonths": 12 }
+      }
+    },
+    {
+      "id": "professional", "name": "Professional Sync", "price": { "standard": 39900, "member": 29900 },
+      "summary": "For larger films and campaigns, broadcast in one territory, and games.",
+      "limits": {
+        "organic": { "territory": "worldwide" },
+        "film": { "maxBudget": 2000000, "theatrical": true },
+        "paid_digital": { "maxSpend": 50000, "maxMonths": 12 },
+        "broadcast": { "maxTerritories": 1 },
+        "broadcast_ads": { "maxSpend": 50000, "maxTerritories": 1, "maxMonths": 12 },
+        "games": { "maxBudget": 2000000, "maxDownloads": 50000 }
+      }
+    }
+  ],
+  "uses": [
+    { "id": "organic", "label": "Organic website, YouTube, social, client video or podcast" },
+    { "id": "film", "label": "Independent film, festival or free release on your own site or channel" },
+    { "id": "paid_digital", "label": "Paid digital advertising" },
+    { "id": "broadcast", "label": "TV or radio program, theatrical release, or paid or catalogue streaming (OTT/CTV/VOD)" },
+    { "id": "broadcast_ads", "label": "TV, radio, streaming TV, cinema or out-of-home advertising" },
+    { "id": "games", "label": "Game or app" }
+  ],
+  "customOnly": [
+    { "id": "exclusive", "label": "Exclusivity", "inquiry": "Custom license" },
+    { "id": "buyout", "label": "Buyout or copyright assignment", "inquiry": "Custom license" },
+    { "id": "derivative", "label": "A new song, remix or other derivative recording", "inquiry": "Derivative work" },
+    { "id": "workforhire", "label": "Newly commissioned music (work for hire)", "inquiry": "Work for hire" }
+  ],
+  "terms": [
+    "Prices are in US dollars.",
+    "One license covers one recording in one named project or campaign.",
+    "Organic, editorial and other non-advertising use within scope has no end date, and there is no view cap.",
+    "Paid campaigns run up to 12 months and include versions and cutdowns of the same campaign.",
+    "A new project or a wider scope needs a separate license or an upgrade.",
+    "Once the correct files and license are delivered, sales are generally final for a change of mind. Wrong, faulty or duplicate orders are corrected, replaced or refunded, and your legal rights still apply.",
+    "Instrumental and vocal recordings cost the same.",
+    "Stems are not included. You can request them after buying a license, subject to availability."
+  ],
+  "agreements": {
+    "indie": { "version": "2026-12-30.3", "status": "approved", "url": "" },
+    "professional": { "version": "2026-12-30.3", "status": "approved", "url": "" }
+  },
+  "tax": { "enabled": false, "licenseCode": "" },
+  "consent": { "version": "draft", "text": "I have read the {tier} agreement (version {version}) and the site Terms, my project details are accurate, and I agree to both." },
+  "siteTerms": "https://dmezures.com/site-terms",
+  "support": { "email": "ryanh@dmezures.com" },
+  "checkout": { "mode": "bandzoogle", "serviceUrl": "", "products": { "indie": "", "professional": "" } },
+  "membership": {
+    "monthly": { "price": 1900, "tierId": "", "returnUrl": "/member-archive" },
+    "yearly": { "price": 19000, "checkoutUrl": "" },
+    "enabled": false,
+    "retiredPages": ["archives-search"],
+    "benefits": [
+      "Preferred pricing on every sync license",
+      "Preferred DJ rate",
+      "Access to archived Music Worlds that are not currently promoted",
+      "Early access to new collections"
+    ],
+    "disclosures": [
+      "Renews automatically until you cancel. Benefits stay active through the period you have paid for.",
+      "Membership is not a sync license and does not include master downloads. Each license is purchased separately.",
+      "Discounts do not stack.",
+      "Licenses you already bought stay valid within their original scope if you cancel."
+    ]
+  },
+  "dj": { "standard": 20000, "member": 18000, "minHours": 2, "line": "Vibe without vulgarity" },
+  "catalogue": { "memberPage": "/member-archive", "publicPage": "/library" }
+}

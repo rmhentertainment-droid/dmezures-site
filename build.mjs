@@ -9,14 +9,17 @@ let ref = read('src/reference.css').trim()
   .replaceAll('url(/images/', 'url(__BASE__images/');
 const cut = ref.indexOf('*{box-sizing');
 ref = ref.slice(0, cut) + '.dz{' + ref.slice(cut).replace(/^\*\{box-sizing:border-box\}/, '&,& *{box-sizing:border-box}') + '}';
-const css = (ref + '\n' + read('src/site.css').replace('__CRATE__', () => read('src/library.css'))).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n+/g, '\n');
+const css = (ref + '\n' + read('src/site.css').replace('__CRATE__', () => read('src/library.css')) + '\n' + read('src/commerce.css')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n+/g, '\n');
 const pages = JSON.parse(read('src/pages.json'));
 for (const k in pages) pages[k] = pages[k]
   .replace(/href="https:\/\/dmezures\.com\/(listen|library)" target="_blank" rel="noreferrer"/g, 'href="/$1"')
   .replace(/class="btn( btn-outline)?" href="https:\/\/dmezures\.com\/(listen|library)" target="_blank" rel="noreferrer"/g, 'class="btn$1" href="/$2"')
   .replace(/<form class="booking-form">[\s\S]*?<\/form>/, '<div data-dmz-booking></div>');
 const esc = s => JSON.stringify(s).replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-const js = read('src/dmezures.src.js').replace('__CSS__', () => esc(css)).replace('__PAGES__', () => esc(pages).replace(/<\//g, '<\\/'));
+// Licensing, membership and DJ: one config file, one rules file, one interface file.
+const config = JSON.parse(read('src/commerce.config.json'));
+const shop = read('src/commerce-ui.js').replace('__CONFIG__', () => esc(config)).replace('__CORE__', () => read('src/commerce-core.js').replace(/^if \(typeof module.*$/m, ''));
+const js = read('src/dmezures.src.js').replace('__SHOP_UI__', () => shop).replace('__CSS__', () => esc(css)).replace('__PAGES__', () => esc(pages).replace(/<\//g, '<\\/'));
 if (/[^\x00-\x7f]/.test(js)) throw new Error('Unescaped character in the script');
 new Function(js);
 fs.writeFileSync(at('dmezures.js'), js);

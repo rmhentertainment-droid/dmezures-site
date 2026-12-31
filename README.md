@@ -29,3 +29,14 @@ searchable tags; a single name shows as the artist. "World On Fire" on the home 
 ## Featured release cards
 The list is `ALBUMS` near the top of `src/dmezures.src.js` (name, Apple Music id, text, cover). An album with the same name on the
 Bandzoogle Listen page plays from Bandzoogle, with its buy button; the others play in Apple Music's player.
+
+## Licensing, membership and DJ
+Live since Dec 31, 2026. To hide it all, add `data-shop="off"` to the pasted Bandzoogle line.
+
+- `src/commerce.config.json`: every price, limit, agreement version, product link and membership link. Change them here only.
+- `src/commerce-core.js`: eligibility, pricing and search rules. `src/commerce-ui.js`, `src/commerce.css`: pages, license picker, filters and inquiry questions.
+- License checkout: put the addresses of the two shared Bandzoogle products under `checkout.products`. Until both are there, the site says checkout opens soon.
+  The buyer sends the project details and acceptance through the contact form, then gets the pay button. Check the registration before sending a WAV.
+- Membership: the $19 tier's ID in `monthly.tierId`, the $190 yearly payment link in `yearly.checkoutUrl`, then `enabled: true`.
+- Detailed recordings: paste the private catalogue block into an HTML feature on the Library page. Never put catalogue data in this repository; it is public.
+- After a change: `node build.mjs`, then `node publish.mjs`. The tests and unused checkout service are kept outside this repository.

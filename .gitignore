@@ -1,0 +1,6 @@
+# Unreleased catalogue data, masters and secrets never go in this public repo.
+private/
+*.wav
+*.xlsx
+.env
+*.sqlite*

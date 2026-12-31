@@ -100,8 +100,8 @@ __SHOP_UI__
   var LOGO = '<span>DME<span class="logo-z">Z</span>URES<span class="dot">.</span></span>';
   var MENU = [
     ['/dj', 'DJ &amp; Events', [['/weddings', 'Weddings'], ['/family-events', 'Family &amp; private events'], ['/churches', 'Churches &amp; organizations'], ['/private-events', 'Corporate &amp; special events']]],
-    ['/music', 'Music', [['/archives', 'Archives'], [SHOP ? '/membership' : '/archives-search', 'Membership'], ['/about', 'About']]],
-    ['/production', 'Production'], ['/library', 'Licensing'], ['/experiences', 'Experiences', [['/listen', 'World News on Fire']]]
+    ['/music', 'Music', [[SHOP ? '/membership' : '/archives-search', 'Membership'], ['/about', 'About']]],
+    ['/production', 'Production'], ['/library', 'Licensing'], ['/experiences', 'Experiences', [['/listen', 'World News on Fire'], ['/archives', 'Archives']]]
   ];
 
   function shell() {

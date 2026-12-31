@@ -645,8 +645,7 @@ __SHOP_UI__
       });
       var n = el('div', 'dmz-name'), a = el('a', '', t.title); a.href = t.href; n.appendChild(a);
       if (t.by) n.appendChild(el('small', '', t.by));
-      var s = el('button', 'dmz-save'); s.type = 'button'; s.innerHTML = ICON.save;
-      s.setAttribute('aria-label', 'Shortlist ' + t.title.trim());
+      var s = el('button', 'dmz-save'); s.type = 'button'; s.innerHTML = ICON.save; s.appendChild(el('span', '', 'Save'));
       s.addEventListener('click', function () {
         var ids = saved(), i = ids.indexOf(t.id);
         if (i < 0) ids.push(t.id); else ids.splice(i, 1);
@@ -691,7 +690,12 @@ __SHOP_UI__
       }[state.sort] || function (a, b) { return SHOP && state.q ? 0 : a.n - b.n; });
       ol.textContent = '';
       show.forEach(function (t) { excerpt(t.note, t, asked); ol.appendChild(t.row); });
-      tracks.forEach(function (t) { t.save.setAttribute('aria-pressed', String(ids.indexOf(t.id) > -1)); });
+      tracks.forEach(function (t) {
+        var kept = ids.indexOf(t.id) > -1;
+        t.save.setAttribute('aria-pressed', String(kept));
+        t.save.setAttribute('aria-label', (kept ? 'Saved, remove ' : 'Save ') + t.title.trim() + (kept ? ' from' : ' to') + ' shortlist');
+        t.save.lastChild.textContent = kept ? 'Saved' : 'Save';
+      });
       $$('button', chips).forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === state.mood)); });
       none.hidden = !!show.length || reading;
       tally.textContent = (state.only === 'shared' ? 'Shared shortlist: ' : '') + show.length + (show.length === 1 ? ' track' : ' tracks') + (found && found.partial ? ', closest matches' : '') + (reading ? ', still reading descriptions\u2026' : missed ? '. ' + missed + ' descriptions could not be read' : '');

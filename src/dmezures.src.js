@@ -353,6 +353,8 @@ __SHOP_UI__
   // Each track's description, ISRC and album are only on its own Bandzoogle page, so the library reads those pages.
   // A copy is kept in the browser and refreshed hourly, so edits made in Bandzoogle show up by themselves.
   var FRESH = 36e5;
+  // Mood words to look for in descriptions, on top of the mood tags already in use.
+  var MOODS = ['aggressive', 'angry', 'atmospheric', 'calm', 'cheerful', 'chill', 'cinematic', 'confident', 'dark', 'dramatic', 'dreamy', 'emotional', 'energetic', 'epic', 'ethereal', 'funky', 'fun', 'groovy', 'happy', 'haunting', 'hopeful', 'inspirational', 'intense', 'intimate', 'introspective', 'joyful', 'laid back', 'meditative', 'melancholy', 'mellow', 'moody', 'motivational', 'mysterious', 'nostalgic', 'peaceful', 'playful', 'powerful', 'reflective', 'relaxed', 'relaxing', 'romantic', 'sad', 'sensual', 'serene', 'sexy', 'smooth', 'soothing', 'sophisticated', 'soulful', 'suspenseful', 'tense', 'triumphant', 'uplifting', 'warm', 'whimsical', 'wistful'];
   var SOUNDS = { piano: 'piano|keys|rhodes', guitar: 'guitar', bass: 'bass|sub bass|808', drums: 'drum|percussion|kick|snare|hihat', synth: 'synth', strings: 'strings|violin|cello|pizzicato|pizzacato', horns: 'horn|brass|trumpet|trombone', woodwinds: 'sax|flute|reed|clarinet|woodwind', bells: 'bell|chime', harp: 'harp|harps', choir: 'choir|choral', vocals: 'vocal|vocals|voice|singer' };
   // Licensing instructions repeated on nearly every track. Left in, words like "people" or "membership" would match everything.
   var LEGAL = [/https?:\/\/\S+/gi, /\bwww\.\S+/gi, /use this licen[sc]e for projects[^.]*\.?/gi, /downloading this track means[^.:]*(listed at)?[:.]?/gi,
@@ -360,7 +362,7 @@ __SHOP_UI__
   function norm(s) {
     return ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u2018\u2019']/g, '')
       .replace(/\br\s*(&|and|n)\s*b\b/g, 'rnb').replace(/hip[\s-]*hop/g, 'hiphop').replace(/\blo[\s-]*fi\b/g, 'lofi').replace(/hi[\s-]*hat/g, 'hihat')
-      .replace(/\bbmp\b/g, 'bpm').replace(/(\d)\s*bpm\b/g, '$1 bpm').replace(/\bbpm(\d)/g, 'bpm $1').replace(/licence/g, 'license')
+      .replace(/\bbmp\b/g, 'bpm').replace(/\bagressive/g, 'aggressive').replace(/(\d)\s*bpm\b/g, '$1 bpm').replace(/\bbpm(\d)/g, 'bpm $1').replace(/licence/g, 'license')
       .replace(/\b(slow|mid|up)[\s-]*tempo/g, '$1tempo').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
   }
   function codes(s) { return (String(s || '').toUpperCase().match(/\b[A-Z]{2}[- ]?[A-Z0-9]{3}[- ]?\d{2}[- ]?\d{5}\b/g) || []).map(squash); }
@@ -371,6 +373,8 @@ __SHOP_UI__
   function readInfo(html) {
     var d = new DOMParser().parseFromString(html, 'text/html'), album = $('.track-credits a[href*="/album/"]', d);
     $$('.track-description br', d).forEach(function (b) { b.replaceWith('\n'); });
+    // Bare web addresses say nothing about the music.
+    $$('.track-description a', d).forEach(function (a) { if (/^(https?:|www\.|\/)/i.test(a.textContent.trim())) a.textContent = ''; });
     return {
       text: $$('.track-description', d).filter(function (n) { return !n.classList.contains('track-credits'); }).map(function (n) { return n.textContent.trim(); }).join('\n'),
       album: album ? album.textContent.trim() : ''
@@ -380,6 +384,8 @@ __SHOP_UI__
   function describe(t, info) {
     var text = info.text;
     LEGAL.forEach(function (r) { text = text.replace(r, ' '); });
+    t.show = text.replace(/\b(standard|premium) licen[sc]e included:?/gi, ' ').replace(/for exclusive rights:/gi, ' ').replace(/\bBMP\b/g, 'BPM')
+      .replace(/[ \t]+/g, ' ').replace(/\s*\n[\s.]*/g, '\n').replace(/([:,-])\n/g, '$1 ').replace(/^[\s.,:-]+|[\s,]+$/g, '');
     t.isrc = codes(t.title + '\n' + info.text);
     t.about = norm([t.tags.join(' . '), text].join(' . '));
     t.text = norm([t.title, t.by, t.sets.join(' . '), info.album, t.tags.join(' . '), text, t.isrc.join(' ')].join(' . '));
@@ -397,10 +403,30 @@ __SHOP_UI__
     if (main.length || words.join() === 'isrc') words = main;
     // "horns" should also find "french horn"
     words = words.map(function (w) { return w.length > 3 && /[^su]s$/.test(w) ? w.slice(0, -1) : w; });
-    return function (t) {
+    function asked(t) {
       return (code.length > 4 && /\d/.test(code) && t.isrc.some(function (c) { return c.indexOf(code) > -1; })) ||
         words.every(function (w) { return has(t.text, w); });
+    }
+    // Should this word of a description be marked as a match?
+    asked.hit = function (word) {
+      var n = norm(word), c = squash(word);
+      return words.some(function (w) { return has(n, w); }) || (code.length > 4 && /\d/.test(code) && c.length > 11 && c.indexOf(code) > -1);
     };
+    return asked;
+  }
+  // The part of the description that fits in a result: the start, or the part around the first match.
+  function excerpt(box, t, asked) {
+    var parts = t.show.replace(/\n/g, ' \u00b7 ').split(/(\s+)/), hits = [], from = 0, used = 0;
+    box.textContent = '';
+    box.hidden = !t.show;
+    parts.forEach(function (w, i) { if (i % 2 === 0 && asked.hit(w)) hits.push(i); });
+    if (hits.length && parts.slice(0, hits[0] + 1).join('').length > 150) { from = Math.max(0, hits[0] - 12); from -= from % 2; }
+    if (from) box.appendChild(document.createTextNode('\u2026 '));
+    for (var i = from; i < parts.length; i++) {
+      used += parts[i].length;
+      if (used > 180) { box.appendChild(document.createTextNode('\u2026')); break; }
+      box.appendChild(hits.indexOf(i) > -1 ? el('mark', '', parts[i]) : document.createTextNode(parts[i]));
+    }
   }
   // Calls each(track, info) as pages arrive, then done(number that could not be read).
   function loadInfo(tracks, each, done) {
@@ -561,7 +587,8 @@ __SHOP_UI__
         t.sets.forEach(function (s) { if (sets.indexOf(s) < 0) sets.push(s); });
       });
       var known = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1); });
-      moods = known.filter(function (g) { return GENRES.indexOf(g) < 0 && !TEMPOS[g] && !/^\d+$/.test(g); }).slice(0, 14);
+      moods = known.filter(function (g) { return GENRES.indexOf(g) < 0 && !TEMPOS[g] && !/^\d+$/.test(g); });
+      moods = moods.concat(MOODS.filter(function (m) { return moods.indexOf(m) < 0; }));
       tracks.forEach(function (t) {
         t.genres = GENRES.filter(function (g) { return t.tags.indexOf(g) > -1 || hasTerm(t.about, norm(g).trim()); });
         t.moods = moods.filter(function (m) { return t.tags.indexOf(m) > -1 || hasTerm(t.about, norm(m).trim()); });
@@ -574,7 +601,9 @@ __SHOP_UI__
       fill(setPick, sets, 'set');
       fill(genrePick, rank(GENRES, 'genres'), 'genre');
       fill(soundPick, rank(Object.keys(SOUNDS), 'sounds'), 'sound');
-      if (chips.childNodes.length) return;
+      moods = rank(moods, 'moods').slice(0, 14);
+      if (state.mood && moods.indexOf(state.mood) < 0) moods.push(state.mood);
+      chips.textContent = '';
       moods.forEach(function (m) {
         var b = el('button', '', m); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
         b.addEventListener('click', function () { state.mood = state.mood === m ? '' : m; draw(); });
@@ -624,9 +653,12 @@ __SHOP_UI__
         store.set('dmz-saved', JSON.stringify(ids)); draw();
       });
       t.save = s;
+      var tags = el('div', 'dmz-tags', t.brief || t.tags.join(', '));
+      if (t.rec) t.show = t.rec.summary || t.rec.description || t.show;
+      t.note = el('p', 'dmz-desc'); tags.appendChild(t.note);
       var rule = el('div', 'dmz-rule'); t.fill = el('i'); rule.appendChild(t.fill);
       if (t.secs) rule.style.setProperty('--tick', (1500 / t.secs) + '%');
-      [p, n, el('div', 'dmz-tags', t.brief || t.tags.join(', ')), el('div', 'dmz-len', t.len), t.rec ? licenseButton(t.rec, 'dmz-buy') : buyControl(t), s, rule]
+      [p, n, tags, el('div', 'dmz-len', t.len), t.rec ? licenseButton(t.rec, 'dmz-buy') : buyControl(t), s, rule]
         .forEach(function (c) { r.appendChild(c); });
       if (t.rec) {
         var d = el('button', 'dmz-info', 'Details'); d.type = 'button'; d.setAttribute('aria-expanded', 'false'); d.setAttribute('aria-label', 'Details for ' + t.title);
@@ -658,7 +690,7 @@ __SHOP_UI__
         cheap: function (a, b) { return price(a) - price(b) || a.n - b.n; }
       }[state.sort] || function (a, b) { return SHOP && state.q ? 0 : a.n - b.n; });
       ol.textContent = '';
-      show.forEach(function (t) { ol.appendChild(t.row); });
+      show.forEach(function (t) { excerpt(t.note, t, asked); ol.appendChild(t.row); });
       tracks.forEach(function (t) { t.save.setAttribute('aria-pressed', String(ids.indexOf(t.id) > -1)); });
       $$('button', chips).forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === state.mood)); });
       none.hidden = !!show.length || reading;

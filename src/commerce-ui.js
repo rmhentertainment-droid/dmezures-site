@@ -2,6 +2,15 @@
   var CFG = __CONFIG__;
   // Only recordings marked Yes under "Approved to publish" in the master sheet. Everything here is public.
   var CATALOGUE = __CATALOGUE__;
+  // Older library tracks Ryan approved for the same licenses. Their details are read from their own Bandzoogle pages, so edits there show up without a new version of this file.
+  var APPROVED = __APPROVED__;
+  function plain(title) { return String(title || '').replace(/\s*-?\s*(standard|premium) licen[sc]e\s*$/i, '').trim(); }
+  // artist: the field holds either search tags or a real name, and only a name may be shown.
+  function basic(id, title, artist, secs, album) {
+    if (APPROVED.indexOf(id) < 0) return null;
+    var by = String(artist || '').trim();
+    return { basic: true, trackId: id, title: plain(title), version: '', artist: by && !/[,#]/.test(by) ? by : 'Dmezures', album: album || '', isrc: '', duration: secs || 0 };
+  }
   __CORE__
   var Core = DmzCore, cash = Core.money;
   var safe = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
@@ -161,9 +170,37 @@
     b.addEventListener('click', function () { openLicense(r); });
     return b;
   }
+  // Where Bandzoogle still shows its own buy button for a licensed track, the license takes its place. Bandzoogle's record is left as it is.
+  function oldOffers() {
+    if (/^\/(library|track)(\/|$)/.test(location.pathname)) return;
+    $$('#page-content-wrap .track-list-item').forEach(function (li) {
+      var a = $('a[data-zoogle-track]', li), spot = $('.track-action', li);
+      if (!a || !spot || li.dataset.dmzOffer) return;
+      var id = a.dataset.id, r = CATALOGUE.filter(function (x) { return x.trackId === id; })[0] || basic(id, a.dataset.title, a.dataset.artist, 0, '');
+      if (!r) return;
+      li.dataset.dmzOffer = '1'; spot.classList.add('dmz-src');
+      var b = el('span', 'dz dmz-offer'); b.appendChild(licenseButton(r)); spot.parentNode.insertBefore(b, spot);
+      cleanup.push(function () { b.remove(); spot.classList.remove('dmz-src'); delete li.dataset.dmzOffer; });
+    });
+  }
+  function basicPage(id, wrap) {
+    var a = $$('a[data-zoogle-track]', wrap).filter(function (n) { return n.dataset.id === id; })[0], r = a && basic(id, a.dataset.title, a.dataset.artist, 0, '');
+    if (!r) return;
+    var t = { title: r.title, by: r.artist, tags: [], sets: [] }, info = readInfo('<div>' + wrap.innerHTML + '</div>'); describe(t, info);
+    r.isrc = (t.isrc[0] || '').toUpperCase(); r.album = info.album;
+    var outer = el('div', 'dz'), s = el('section', 'section'), dl = el('dl'), box = el('div', 'dmz-facts'); outer.id = 'dmz-track'; outer.appendChild(s);
+    s.appendChild(el('p', 'eyebrow', r.artist)); s.appendChild(el('h2', '', r.title)); s.appendChild(licenseButton(r));
+    if (t.show) { var p = el('p', 'lead', t.show); p.style.whiteSpace = 'pre-line'; box.appendChild(p); }
+    [['Album', r.album], ['Tempo', t.bpm ? t.bpm + ' BPM' : ''], ['Length', a.dataset.duration], ['ISRC', r.isrc]].forEach(function (x) { if (!x[1]) return; var w = el('div'); w.appendChild(el('dt', '', x[0])); w.appendChild(el('dd', '', x[1])); dl.appendChild(w); });
+    box.appendChild(dl); s.appendChild(box);
+    var old = $$('form.salable-item, .track-action, .track-description:not(.track-credits)', wrap); old.forEach(function (n) { n.classList.add('dmz-src'); });
+    wrap.insertBefore(outer, wrap.firstChild);
+    cleanup.push(function () { old.forEach(function (n) { n.classList.remove('dmz-src'); }); outer.remove(); });
+  }
   function trackPage() {
     var m = SHOP && location.pathname.match(/^\/track\/(\d+)/), wrap = $('#page-content-wrap') || $('#content');
     if (!m || !wrap || $('#dmz-track')) return;
+    if (APPROVED.indexOf(m[1]) > -1) { basicPage(m[1], wrap); return; }
     var gone = false; cleanup.push(function () { gone = true; $$('#dmz-track').forEach(function (n) { n.remove(); }); });
     findRecord(m[1]).then(function (r) {
       if (!r || gone || $('#dmz-track')) return;
@@ -183,7 +220,7 @@
     var head = el('header'), x = el('button', 'close', 'Close'); x.type = 'button';
     x.addEventListener('click', function () { dlg.close(); });
     head.appendChild(el('p', 'eyebrow', 'License track')); var h = el('h2', '', Core.fullTitle(r)); h.id = 'dmz-lic-title'; head.appendChild(h);
-    head.appendChild(el('p', 'micro', 'Dmezures, ' + r.album + ' \u00b7 ' + r.isrc)); head.appendChild(x);
+    head.appendChild(el('p', 'micro', [r.artist || 'Dmezures', r.album].filter(Boolean).join(', ') + ' \u00b7 ' + (r.isrc || 'track ' + r.trackId))); head.appendChild(x);
     dlg.appendChild(head); dlg.appendChild(form);
     var priceRow = el('div', 'tier-pick'), sum = el('div', 'verdict'), ask = el('div', 'form-grid'), last = el('div', 'review');
     sum.setAttribute('role', 'status');
@@ -246,7 +283,7 @@
     }
     function quote(a, res) {
       var labels = CFG.uses.filter(function (u) { return a.uses.indexOf(u.id) > -1; }).map(function (u) { return u.label; });
-      var rec = Core.fullTitle(r) + ', ' + r.isrc + ', track ' + r.trackId, spend = [a.adSpend && '$' + a.adSpend].join('');
+      var rec = Core.fullTitle(r) + (r.isrc ? ', ' + r.isrc : '') + ', track ' + r.trackId, spend = [a.adSpend && '$' + a.adSpend].join('');
       var budget = [a.filmBudget && 'film $' + a.filmBudget, a.gameBudget && 'game or app $' + a.gameBudget].filter(Boolean).join(', ');
       pack.set({ type: res.inquiry, fields: { 'Recording': rec, 'Legal purchaser': a.licensee, 'Organization': a.organization, 'Project or campaign name': a.project, 'Intended use and media': labels.join('; '), 'Intended derivative use': labels.join('; '),
         'Territory': a.territoryName || (a.territories ? a.territories + ' territories' : ''), 'Production budget': budget, 'Paid-media budget': spend, 'Duration or term': a.months ? a.months + ' months' + (a.startDate ? ' from ' + a.startDate : '') : '' },
@@ -258,7 +295,7 @@
       var t = Core.tier(CFG, pick), g = CFG.agreements[pick], id = 'DMZ-' + new Date().getFullYear() + '-' + (dlg.dataset.request.replace(/[^a-z0-9]/gi, '').slice(0, 10)).toUpperCase();
       var price = cash(Core.price(CFG, pick, who.active));
       pack.set({ type: REGISTER, order: { id: id, url: product(pick), label: t.name + ': ' + Core.fullTitle(r), price: price }, name: a.licensee, email: a.email, note: '', fields: {
-        'License ID': id, 'License': t.name + ', ' + price + (who.active ? ' member price' : ''), 'Recording': Core.fullTitle(r) + ', Dmezures, ' + r.isrc + ', track ' + r.trackId,
+        'License ID': id, 'License': t.name + ', ' + price + (who.active ? ' member price' : ''), 'Recording': Core.fullTitle(r) + ', ' + (r.artist || 'Dmezures') + (r.isrc ? ', ' + r.isrc : '') + ', track ' + r.trackId,
         'Licensee': a.licensee, 'Organization': a.organization, 'Purchase email': a.email, 'Project or campaign': a.project, 'Covered use': Core.coverage(CFG, pick, a).join('; '),
         'Agreement': t.name + ', version ' + g.version, 'Accepted': new Date().toISOString() + ': ' + consent(pick) } });
       dlg.close(); go('/?view=booking&type=' + encodeURIComponent(REGISTER));
@@ -270,7 +307,7 @@
       var t = Core.tier(CFG, pick), g = CFG.agreements[pick], own = CFG.checkout.mode === 'bandzoogle', ready = CFG.checkout.mode !== 'off' && g.status === 'approved' && (!own || !!product(pick));
       last.appendChild(el('h3', '', 'Review your ' + t.name + ' license'));
       var ul = el('ul', 'detail-list');
-      ['Recording: ' + Core.fullTitle(r) + ' (' + r.isrc + ')'].concat(Core.coverage(CFG, pick, a), CFG.terms.slice(0, 6)).forEach(function (s) { ul.appendChild(el('li', '', s)); });
+      ['Recording: ' + Core.fullTitle(r) + ' (' + (r.isrc || 'track ' + r.trackId) + ')'].concat(Core.coverage(CFG, pick, a), CFG.terms.slice(0, 6)).forEach(function (s) { ul.appendChild(el('li', '', s)); });
       last.appendChild(ul);
       var doc = el('p', 'agreement');
       if (g.url) { var al = el('a', 'textlink', (g.status === 'approved' ? 'Read the ' + t.name + ' agreement (version ' : 'Read the ' + t.name + ' agreement (wording approved, final copy still to come, version ') + g.version + ')'); al.href = g.url; al.target = '_blank'; al.rel = 'noreferrer'; doc.appendChild(al); }

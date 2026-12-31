@@ -38,5 +38,6 @@ Live since Dec 31, 2026. To hide it all, add `data-shop="off"` to the pasted Ban
 - License checkout: put the addresses of the two shared Bandzoogle products under `checkout.products`. Until both are there, the site says checkout opens soon.
   The buyer sends the project details and acceptance through the contact form, then gets the pay button. Check the registration before sending a WAV.
 - Membership: the $19 tier's ID in `monthly.tierId`, the $190 yearly payment link in `yearly.checkoutUrl`, then `enabled: true`.
+- Older library tracks: `src/approved-tracks.json` lists the Bandzoogle track IDs sold under the same licenses. Titles, descriptions, BPM and ISRC codes are read from each track's own page, so edits there need no new build.
 - Detailed recordings: `src/catalogue.json` is public and holds only recordings marked Yes under "Approved to publish" in the master sheet. Never add any other row, a master file or a private link.
 - After a change: `node build.mjs`, then `node publish.mjs`. The tests and unused checkout service are kept outside this repository.

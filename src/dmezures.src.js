@@ -358,7 +358,7 @@ __SHOP_UI__
   var SOUNDS = { piano: 'piano|keys|rhodes', guitar: 'guitar', bass: 'bass|sub bass|808', drums: 'drum|percussion|kick|snare|hihat', synth: 'synth', strings: 'strings|violin|cello|pizzicato|pizzacato', horns: 'horn|brass|trumpet|trombone', woodwinds: 'sax|flute|reed|clarinet|woodwind', bells: 'bell|chime', harp: 'harp|harps', choir: 'choir|choral', vocals: 'vocal|vocals|voice|singer' };
   // Licensing instructions repeated on nearly every track. Left in, words like "people" or "membership" would match everything.
   var LEGAL = [/https?:\/\/\S+/gi, /\bwww\.\S+/gi, /use this licen[sc]e for projects[^.]*\.?/gi, /downloading this track means[^.:]*(listed at)?[:.]?/gi,
-    /you must register your use[^.]*\.?/gi, /the track is available for unlimited[^.]*\.?/gi, /start a membership by going to:?/gi, /please send us a request at/gi, /licensing info:/gi];
+    /you must register your use[^.]*\.?/gi, /the track is available for unlimited[^.]*\.?/gi, /start a membership by going to:?/gi, /please send us a request at/gi, /licensing info:/gi, /delivery:\s*individual track purchases[\s\S]*?beat pack\.?/gi];
   function norm(s) {
     return ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u2018\u2019']/g, '')
       .replace(/\br\s*(&|and|n)\s*b\b/g, 'rnb').replace(/hip[\s-]*hop/g, 'hiphop').replace(/\blo[\s-]*fi\b/g, 'lofi').replace(/hi[\s-]*hat/g, 'hihat')
@@ -545,7 +545,11 @@ __SHOP_UI__
         var r = details[id];
         return { id: id, li: null, a: null, title: r.title, by: '', tags: [], sets: [r.album], len: Core.clock(r.duration), secs: r.duration, href: '/track/' + id, form: null, free: null };
       }).concat(tracks);
-      tracks.forEach(function (t, i) { t.n = i; if (details[t.id]) t.price = CFG.tiers[0].price.standard / 100; });
+      tracks.forEach(function (t, i) { t.n = i; 
+        if (!details[t.id]) t.lic = basic(t.id, t.title, t.by || t.tags.join(','), t.secs, '');
+        if (t.lic) { t.title = t.lic.title; t.form = t.free = null; }
+        if (details[t.id] || t.lic) t.price = CFG.tiers[0].price.standard / 100;
+      });
       tracks.forEach(function (t) {
         if (details[t.id]) adopt(t, details[t.id]);
         indexTrack(t);
@@ -665,7 +669,7 @@ __SHOP_UI__
       t.note = el('p', 'dmz-desc'); tags.appendChild(t.note);
       var rule = el('div', 'dmz-rule'); t.fill = el('i'); rule.appendChild(t.fill);
       if (t.secs) rule.style.setProperty('--tick', (1500 / t.secs) + '%');
-      [p, n, tags, el('div', 'dmz-len', t.len), t.rec ? licenseButton(t.rec, 'dmz-buy') : buyControl(t), s, rule]
+      [p, n, tags, el('div', 'dmz-len', t.len), t.rec || t.lic ? licenseButton(t.rec || t.lic, 'dmz-buy') : buyControl(t), s, rule]
         .forEach(function (c) { r.appendChild(c); });
       if (t.rec) {
         var d = el('button', 'dmz-info', 'Details'); d.type = 'button'; d.setAttribute('aria-expanded', 'false'); d.setAttribute('aria-label', 'Details for ' + t.title);
@@ -791,6 +795,7 @@ __SHOP_UI__
     loadInfo(tracks.filter(function (t) { return !t.rec; }), function (t, info) {
       if (!t.sets.length && info.album) t.sets.push(info.album);
       describe(t, info);
+      if (t.lic) { t.lic.album = info.album; t.lic.isrc = (t.isrc[0] || '').toUpperCase(); }
       if (SHOP) indexTrack(t);
       if (state.q) draw();
     }, function (failed) { reading = false; missed = failed; options(); draw(); });
@@ -798,7 +803,7 @@ __SHOP_UI__
 
   function safely(fn) { try { fn(); } catch (e) { if (window.console) console.warn('Dmezures redesign skipped a step:', e); } }
   function undo() { cleanup.splice(0).forEach(safely); $$('#dmz-top,#dmz-main,#dmz-foot,.dmz-dialog').forEach(function (n) { n.remove(); }); }
-  function start() { dress(); if (!document.body) return; safely(shell); safely(player); safely(booking); safely(crate); if (SHOP) { safely(membership); safely(retired); safely(trackPage); safely(payStep); safely(productPage); } }
+  function start() { dress(); if (!document.body) return; safely(shell); safely(player); safely(booking); safely(crate); if (SHOP) { safely(membership); safely(retired); safely(trackPage); safely(oldOffers); safely(payStep); safely(productPage); } }
 
   dress();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

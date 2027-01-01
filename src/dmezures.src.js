@@ -101,7 +101,7 @@ __SHOP_UI__
   var MENU = [
     ['/music', 'Music', [['/production', 'Production'], [SHOP ? '/membership' : '/archives-search', 'Membership'], ['/about', 'About']]],
     ['/library', 'Licensing'], ['/experiences', 'Experiences', [['/listen', 'World News on Fire'], ['/archives', 'Archives']]],
-    ['/dj', 'DJ/Events', [['/weddings', 'Weddings'], ['/family-events', 'Family &amp; private events'], ['/churches', 'Churches &amp; organizations'], ['/private-events', 'Corporate &amp; special events']]]
+    ['/dj', 'DJ &amp; Events', [['/weddings', 'Weddings'], ['/family-events', 'Family &amp; private events'], ['/churches', 'Churches &amp; organizations'], ['/private-events', 'Corporate &amp; special events']]]
   ];
 
   function shell() {

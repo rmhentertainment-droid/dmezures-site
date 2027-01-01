@@ -407,6 +407,8 @@
     if (!recs.length) return null;
     var f = {}, box = el('details', 'dmz-finder'), sm = el('summary', '', 'More filters'), grid = el('div', 'dmz-fgrid'); box.appendChild(sm); box.appendChild(grid);
     function all(k) { var o = []; recs.forEach(function (r) { [].concat(r[k] || []).forEach(function (v) { if (v && o.indexOf(v) < 0) o.push(v); }); }); return o.sort(); }
+    // A label only one recording uses is left to the search box: as buttons they would run to pages.
+    function shared(k) { return all(k).filter(function (v) { return recs.filter(function (r) { return r[k].indexOf(v) > -1; }).length > 1; }); }
     function group(title, k, values) {
       var fs = el('fieldset'); fs.appendChild(el('legend', '', title));
       values.forEach(function (v) { var b = el('button', 'pick', v); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', function () { var l = f[k] || (f[k] = []), i = l.indexOf(v); if (i < 0) l.push(v); else l.splice(i, 1); b.setAttribute('aria-pressed', String(i < 0)); changed(); }); fs.appendChild(b); });
@@ -422,7 +424,7 @@
       [''].concat(values).forEach(function (v) { var o = el('option', '', v || 'Any'); o.value = v; s.appendChild(o); });
       s.addEventListener('change', function () { f[k] = s.value; changed(); }); fs.appendChild(s); grid.appendChild(fs);
     }
-    group('Genre', 'genres', all('genreFamilies')); group('Mood (matches every one you pick)', 'moods', all('moods')); group('Sounds like', 'instruments', all('instruments'));
+    group('Genre', 'genres', shared('genreFamilies')); group('Mood (matches every one you pick)', 'moods', shared('moods')); group('Sounds like', 'instruments', all('instruments'));
     var bpm = range('Tempo in BPM', 'bpm', 'from', 'to'), l = el('label', 'check'), c = el('input'); c.type = 'checkbox'; c.checked = true; l.appendChild(c); l.appendChild(el('span', '', 'Include double-time')); bpm.appendChild(l);
     c.addEventListener('change', function () { f.doubleTime = c.checked; changed(); });
     range('Energy, 1 to 10', 'energy', 'from', 'to'); range('Length in seconds', 'secs', 'from', 'to');
@@ -441,7 +443,8 @@
   // Gives a detailed recording the same tags the existing genre, mood and tempo controls use.
   function adopt(t, r) {
     t.rec = r; t.by = 'Dmezures'; t.title = Core.fullTitle(r);
-    t.tags = r.genreFamilies.map(function (g) { return g.toLowerCase().replace('hip-hop', 'hiphop').replace('r&b/soul', 'r&b'); }).concat(r.moods.map(function (m) { return m.toLowerCase(); }));
+    t.tags = r.genreFamilies.map(function (g) { return g.toLowerCase().replace('hip-hop', 'hiphop').replace('r&b/soul', 'r&b').replace('lo-fi', 'lofi').replace('electronic dance music', 'edm'); }).concat(r.moods.map(function (m) { return m.toLowerCase(); }));
+    ['house', 'edm', 'dubstep', 'trap'].forEach(function (g) { if (t.tags.indexOf(g) < 0 && new RegExp('\\b' + g + '\\b').test(t.tags.join(' '))) t.tags.push(g); });
     describe(t, { text: r.instruments.join(', ') + '. ' + r.instrumentation + '\n' + r.isrc, album: r.album });
     if (r.vocal === 'Instrumental') t.sounds = t.sounds.filter(function (x) { return x !== 'vocals' && x !== 'choir'; });
     if (!t.sets.length) t.sets.push(r.album);

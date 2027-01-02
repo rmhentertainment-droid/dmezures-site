@@ -543,7 +543,7 @@ __SHOP_UI__
       // Licensed recordings come first, whether or not Bandzoogle also lists them on this page.
       tracks = Object.keys(details).filter(function (id) { return !there[id]; }).map(function (id) {
         var r = details[id];
-        return { id: id, li: null, a: null, title: r.title, by: '', tags: [], sets: [r.album], len: Core.clock(r.duration), secs: r.duration, href: '/track/' + id, form: null, free: null };
+        return { id: id, li: null, a: null, title: r.title, by: '', tags: [], sets: [r.album], len: Core.clock(r.duration), secs: r.duration, href: r.page === false ? '' : '/track/' + id, form: null, free: null };
       }).concat(tracks);
       tracks.forEach(function (t, i) { t.n = i; 
         if (!details[t.id]) t.lic = basic(t.id, t.title, t.by || t.tags.join(','), t.secs, '');
@@ -655,7 +655,7 @@ __SHOP_UI__
         else t.a.click();
         setTimeout(tick, 60);
       });
-      var n = el('div', 'dmz-name'), a = el('a', '', t.title); a.href = t.href; n.appendChild(a);
+      var n = el('div', 'dmz-name'), a = el('a', '', t.title); if (t.href) a.href = t.href; n.appendChild(a); // no link while the track's own page is switched off in Bandzoogle
       if (t.by) n.appendChild(el('small', '', t.by));
       var s = el('button', 'dmz-save'); s.type = 'button'; s.innerHTML = ICON.save; s.appendChild(el('span', '', 'Save'));
       s.addEventListener('click', function () {

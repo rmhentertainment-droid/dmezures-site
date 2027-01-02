@@ -158,7 +158,7 @@
     var d = el('div', 'dmz-facts');
     d.appendChild(el('p', 'lead', r.description));
     var dl = el('dl');
-    [['Version', r.version], ['Album', r.album], ['Genre', r.genres.join(', ')], ['Mood', r.moods.join(', ')], ['Tempo', r.bpm + ' BPM' + (r.bpmDouble ? ' (double-time ' + r.bpmDouble + ')' : '')],
+    [['Version', r.version], ['Album', r.album], ['Genre', r.genres.join(', ')], ['Mood', r.moods.join(', ')], ['Tempo', r.bpm + ' BPM' + (r.bpmDouble ? (r.bpmDouble > r.bpm ? ' (double-time ' : ' (half-time ') + r.bpmDouble + ')' : '')],
       ['Key', r.key.confirmed ? r.key.name : 'Not confirmed'], ['Energy', r.energy + ' of 10'], ['Vocals', r.vocal], ['Length', Core.clock(r.duration)], ['Sounds like', r.instrumentation], ['Good for', r.placement], ['ISRC', r.isrc]]
       .forEach(function (x) { var w = el('div'); w.appendChild(el('dt', '', x[0])); w.appendChild(el('dd', '', x[1])); dl.appendChild(w); });
     d.appendChild(dl);
@@ -208,7 +208,7 @@
       s.appendChild(el('p', 'eyebrow', 'Dmezures')); s.appendChild(el('h2', '', Core.fullTitle(r)));
       s.appendChild(licenseButton(r)); s.appendChild(facts(r)); wrap.insertBefore(outer, wrap.firstChild);
       // The license above is the only offer for this recording. Bandzoogle's own record is left as it is.
-      $$('form.salable-item, .track-action', wrap).forEach(function (n) { n.classList.add('dmz-src'); });
+      $$('form.salable-item, .track-action, .track-description:not(.track-credits)', wrap).forEach(function (n) { n.classList.add('dmz-src'); });
       cleanup.push(function () { $$('.dmz-src', wrap).forEach(function (n) { n.classList.remove('dmz-src'); }); });
     });
   }
@@ -407,8 +407,11 @@
     if (!recs.length) return null;
     var f = {}, box = el('details', 'dmz-finder'), sm = el('summary', '', 'More filters'), grid = el('div', 'dmz-fgrid'); box.appendChild(sm); box.appendChild(grid);
     function all(k) { var o = []; recs.forEach(function (r) { [].concat(r[k] || []).forEach(function (v) { if (v && o.indexOf(v) < 0) o.push(v); }); }); return o.sort(); }
-    // A label only one recording uses is left to the search box: as buttons they would run to pages.
-    function shared(k) { return all(k).filter(function (v) { return recs.filter(function (r) { return r[k].indexOf(v) > -1; }).length > 1; }); }
+    // Only the most used labels get a button, or they would run to pages. The search box finds the rest.
+    function common(k, most) {
+      var n = {}; recs.forEach(function (r) { r[k].forEach(function (v) { n[v] = (n[v] || 0) + 1; }); });
+      return Object.keys(n).filter(function (v) { return n[v] > 1; }).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); }).slice(0, most).sort();
+    }
     function group(title, k, values) {
       var fs = el('fieldset'); fs.appendChild(el('legend', '', title));
       values.forEach(function (v) { var b = el('button', 'pick', v); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', function () { var l = f[k] || (f[k] = []), i = l.indexOf(v); if (i < 0) l.push(v); else l.splice(i, 1); b.setAttribute('aria-pressed', String(i < 0)); changed(); }); fs.appendChild(b); });
@@ -424,8 +427,8 @@
       [''].concat(values).forEach(function (v) { var o = el('option', '', v || 'Any'); o.value = v; s.appendChild(o); });
       s.addEventListener('change', function () { f[k] = s.value; changed(); }); fs.appendChild(s); grid.appendChild(fs);
     }
-    group('Genre', 'genres', shared('genreFamilies')); group('Mood (matches every one you pick)', 'moods', shared('moods')); group('Sounds like', 'instruments', all('instruments'));
-    var bpm = range('Tempo in BPM', 'bpm', 'from', 'to'), l = el('label', 'check'), c = el('input'); c.type = 'checkbox'; c.checked = true; l.appendChild(c); l.appendChild(el('span', '', 'Include double-time')); bpm.appendChild(l);
+    group('Genre', 'genres', common('genreFamilies', 24)); group('Mood (matches every one you pick)', 'moods', common('moods', 40)); group('Sounds like', 'instruments', all('instruments'));
+    var bpm = range('Tempo in BPM', 'bpm', 'from', 'to'), l = el('label', 'check'), c = el('input'); c.type = 'checkbox'; c.checked = true; l.appendChild(c); l.appendChild(el('span', '', 'Include half and double time')); bpm.appendChild(l);
     c.addEventListener('change', function () { f.doubleTime = c.checked; changed(); });
     range('Energy, 1 to 10', 'energy', 'from', 'to'); range('Length in seconds', 'secs', 'from', 'to');
     choose('Version', 'version', all('version')); choose('Vocals', 'vocal', all('vocal'));
@@ -449,5 +452,5 @@
     if (r.vocal === 'Instrumental') t.sounds = t.sounds.filter(function (x) { return x !== 'vocals' && x !== 'choir'; });
     if (!t.sets.length) t.sets.push(r.album);
     t.bpm = r.bpm; t.tempo = r.bpm < 90 ? 'slowtempo' : r.bpm <= 120 ? 'midtempo' : 'uptempo';
-    t.brief = r.genreFamilies.join(', ') + ' \u00b7 ' + r.moods.slice(0, 2).join(', ') + ' \u00b7 ' + r.bpm + ' BPM';
+    t.brief = r.genreFamilies.slice(0, 4).join(', ') + ' \u00b7 ' + r.moods.slice(0, 2).join(', ') + ' \u00b7 ' + r.bpm + ' BPM';
   }

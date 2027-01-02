@@ -122,9 +122,9 @@ __SHOP_UI__
   function links(list) { return list.map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join(''); }
   var LOGO = '<span>DME<span class="logo-z">Z</span>URES<span class="dot">.</span></span>';
   var MENU = [
-    ['/music', 'Music', [['/production', 'Production'], [SHOP ? '/membership' : '/archives-search', 'Membership'], ['/about', 'About']]],
+    ['/music', 'Music', [['/production', 'Production'], [SHOP ? '/membership' : '/archives-search', 'Membership']]],
     ['/library', 'Licensing'], ['/experiences', 'Experiences', WORLDS.map(function (w) { return ['/' + w.slug, w.name]; }).concat([['/archives', 'Archives']])],
-    ['/dj', 'DJ &amp; Events', [['/weddings', 'Weddings'], ['/family-events', 'Family &amp; private events'], ['/churches', 'Churches &amp; organizations'], ['/private-events', 'Corporate &amp; special events']]]
+    ['/dj', 'DJ &amp; Events', [['/weddings', 'Weddings'], ['/family-events', 'Family &amp; private events'], ['/churches', 'Churches &amp; organizations'], ['/private-events', 'Corporate &amp; special events']]], ['/about', 'About']
   ];
 
   function shell() {

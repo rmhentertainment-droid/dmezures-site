@@ -5203,7 +5203,84 @@
   "placement": "Sneaker, streetwear and contemporary fashion campaigns.; Basketball, football and athletic preparation montages.; Automotive customization and performance culture.; Contemporary urban drama and character introductions.; Competitive gaming profiles and player announcements.; Dance choreography and rhythm-driven social advertising."
  },
  {
-  "page": false,
+  "trackId": "1830657",
+  "isrc": "USL4Q1998975",
+  "artist": "Dmezures",
+  "title": "4 the Win",
+  "version": "Original",
+  "album": "Muse Duty",
+  "track": 2,
+  "released": "2019-11-04",
+  "duration": 206.25,
+  "bpm": 80.0,
+  "bpmDouble": 160.0,
+  "key": {
+   "confirmed": false
+  },
+  "genreFamilies": [
+   "Electronic",
+   "EDM",
+   "Dubstep",
+   "Cinematic"
+  ],
+  "genres": [
+   "Melodic dubstep",
+   "bass music",
+   "electronic dance",
+   "cinematic electronica",
+   "brostep"
+  ],
+  "moods": [
+   "Triumphant",
+   "Aggressive",
+   "Futuristic",
+   "Energetic",
+   "Determined",
+   "Epic",
+   "Suspenseful"
+  ],
+  "moodText": "Triumphant, aggressive, futuristic, adrenalized, determined, epic, suspenseful, exhilarating",
+  "energy": 9,
+  "vocal": "Instrumental",
+  "instrumentation": "Sawtooth-style lead synth; arpeggiated lead; string-like pads; distorted wobble bass, formant-modulated bass and sub-bass; programmed kick, snare/clap; drum fills; gated synth pulses; atmospheric drones, risers, impacts, reverb/delay",
+  "instruments": [
+   "Synth",
+   "Strings",
+   "Drums",
+   "Deep bass",
+   "Bass"
+  ],
+  "summary": "High-energy cinematic dubstep instrumental with soaring synth melodies, aggressive wobble bass drops and a dramatic atmospheric rebuild for sports and gaming trailers. A cinematic electronic instrumental that moves between soaring synth melodies and aggressive dubstep bass drops. Bright, rapidly articulated lead figures ride over heavyweight drums before giving way to grinding bass modulation, mechanical stutters and dramatic rhythmic interruptions. A spacious atmospheric breakdown rebuilds into an extended melodic finale, creating a strong emotional arc for competitive action, technological spectacle and high-impact promotional storytelling.",
+  "description": "A cinematic electronic instrumental that moves between soaring synth melodies and aggressive dubstep bass drops. Bright, rapidly articulated lead figures ride over heavyweight drums before giving way to grinding bass modulation, mechanical stutters and dramatic rhythmic interruptions. A spacious atmospheric breakdown rebuilds into an extended melodic finale, creating a strong emotional arc for competitive action, technological spectacle and high-impact promotional storytelling.",
+  "keywords": [
+   "instrumental",
+   "melodic dubstep",
+   "bass music",
+   "EDM",
+   "cinematic electronic",
+   "aggressive",
+   "high energy",
+   "futuristic",
+   "wobble bass",
+   "growling synth",
+   "heavy drums",
+   "synth arpeggios",
+   "bass drop",
+   "dramatic buildup",
+   "atmospheric breakdown",
+   "triumphant",
+   "adrenaline",
+   "competitive",
+   "esports",
+   "extreme sports",
+   "action trailer",
+   "technology",
+   "gaming",
+   "epic finale"
+  ],
+  "placement": "Esports opener; competitive gaming highlights; extreme sports/stunts; championship sports promo; performance automotive; science-fiction action trailer; technology launch; combat sports entrance; fitness; victory montage"
+ },
+ {
   "trackId": "5146426",
   "isrc": "USL4Q1998976",
   "artist": "Dmezures",
@@ -5285,7 +5362,6 @@
   "placement": "Performance automotive and recreational vehicle advertising.; Summer festivals and nightlife promotional campaigns.; Competitive gaming and esports montages.; Youth-oriented fashion and sneaker advertising.; Travel adventures and destination highlight reels.; Choreography, dance competitions and energetic ensemble introductions."
  },
  {
-  "page": false,
   "trackId": "5146427",
   "isrc": "USL4Q1998977",
   "artist": "Dmezures",
@@ -5371,7 +5447,6 @@
   "placement": "Combat sports introductions and heavyweight promotional packages.; Competitive gaming and esports tournament trailers.; Science-fiction machinery and robotic transformations.; High-performance automotive and motorsport advertising.; Action trailers and intense character introductions.; Strength training and high-intensity athletic campaigns."
  },
  {
-  "page": false,
   "trackId": "5146428",
   "isrc": "USL4Q1998978",
   "artist": "Dmezures",
@@ -5455,7 +5530,6 @@
   "placement": "Antagonist introductions and dramatic character reveals.; Supernatural action and suspense trailers.; Fantasy gaming encounters and boss battles.; Combat sports intimidation packages.; Halloween entertainment and theatrical attraction promotions.; Psychological competition and escalating challenge sequences."
  },
  {
-  "page": false,
   "trackId": "5146429",
   "isrc": "USL4Q1998979",
   "artist": "Dmezures",
@@ -5537,7 +5611,6 @@
   "placement": "Automotive launches and performance accessories.; Sneaker and athletic apparel advertising.; Youth-oriented entertainment and lifestyle campaigns.; Sports highlights and competitive introductions.; Dance choreography and festival promotions.; Short-form product reveals and energetic brand films."
  },
  {
-  "page": false,
   "trackId": "5146430",
   "isrc": "USL4Q1998980",
   "artist": "Dmezures",
@@ -5619,7 +5692,6 @@
   "placement": "Esports championship and player highlight packages.; Athletic achievement and comeback montages.; Futuristic adventure and science-fiction action.; Gaming hardware and performance electronics advertising.; Animated transformation and heroic character sequences.; Entertainment trailers transitioning from action into anticipation."
  },
  {
-  "page": false,
   "trackId": "5146431",
   "isrc": "USL4Q1998981",
   "artist": "Dmezures",
@@ -5699,7 +5771,6 @@
   "placement": "Colorful mobile game or arcade trailer; Sneaker and streetwear advertising; Skateboarding, BMX or freestyle sports highlights; Youth-oriented technology campaign; Summer travel and recreation montage; Animated competition or challenge sequence"
  },
  {
-  "page": false,
   "trackId": "5146432",
   "isrc": "USL4Q1998982",
   "artist": "Dmezures",
@@ -8951,7 +9022,6 @@
   "placement": "Baseball introductions and sports highlight packages; Athlete biography and comeback documentaries; Underdog competition sequences; Training and personal-development montages; Faith-oriented sports and motivational programming; Competitive reality television introductions"
  },
  {
-  "page": false,
   "trackId": "5150459",
   "isrc": "USHM81913387",
   "artist": "Dmezures",

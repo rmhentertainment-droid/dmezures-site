@@ -79,3 +79,10 @@ html.dmz .dmz-row .dmz-facts{grid-column:1/-1;grid-row:auto}
 .dz .dmz-reg{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:8px 18px;margin:0;grid-column:1/-1}.dz .dmz-reg dt{color:var(--muted)}.dz .dmz-reg dd{margin:0;overflow-wrap:anywhere}
 .dmz-due{position:fixed;z-index:60;left:16px;right:16px;top:84px;max-width:760px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;background:#17130e;border:1px solid var(--gold2);border-radius:5px;padding:16px 20px;box-shadow:0 8px 30px #000a}.dmz-due>div{flex:1 1 300px}.dmz-due p{margin:4px 0 0}.dmz-due .textlink{background:none;border:0;cursor:pointer;min-height:44px}
 .dmz-due.here{position:static;margin:24px 16px}
+/* licensed tracks in Bandzoogle's own track lists: readable button, and on phones the title gets its own line */
+html.dmz .track-list-item .track-action.dmz-src{display:none!important}
+html.dmz #page-content-wrap .dmz-offer .btn{color:#13110f!important;font:800 .92rem/1.25 Arial,Helvetica,sans-serif!important;min-height:44px;padding:10px 16px}
+@media(max-width:560px){html.dmz #page-content-wrap .track-list-item[data-dmz-offer]{flex-wrap:wrap;height:auto!important;row-gap:6px;padding-block:10px}
+html.dmz #page-content-wrap .track-list-item[data-dmz-offer] .track-title{flex:1 1 calc(100% - 50px);white-space:normal}
+html.dmz #page-content-wrap .track-list-item[data-dmz-offer] .track-title .title{white-space:normal}
+html.dmz #page-content-wrap .track-list-item[data-dmz-offer] .dmz-offer{margin-left:auto}}

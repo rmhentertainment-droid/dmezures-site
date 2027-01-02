@@ -102,3 +102,15 @@ html.dmz .dmz-top h2{font-size:clamp(2rem,3.4vw,3.2rem)!important}
 .dz .embed-panel{scroll-margin-top:90px}
 @media(max-width:560px){.dz .album-select .art{flex-basis:76px;width:76px;height:76px}}
 .dz .simple-page ul{padding-left:20px;line-height:1.7}.dz .simple-page li{margin:8px 0}.dz .simple-page h2{margin:38px 0 12px;font-size:1.5rem}
+/* music worlds: headers and cards made from each album's artwork, with the same tint and size as the other headers */
+.dz{--tint:linear-gradient(90deg,#0b0b0cf1,#0b0b0caa 50%,#0b0b0c33)}
+.dz .world-onfire{--art:url(__BASE__images/onfire.jpg);--at:100% 60%}
+.dz .world-drastik{--art:url(__BASE__images/drastik.jpg);--at:100% 22%}
+.dz .world-christmas{--art:url(__BASE__images/christmas.jpg);--at:100% 50%}
+.dz .sub-hero.world{background:var(--tint),var(--art) var(--at)/cover no-repeat}
+.dz .event-grid.worlds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dz .worlds .event-image{background-image:var(--art);background-position:50%}
+.dz .worlds .world-drastik{background-position:82% 50%}
+.dz .worlds .world-christmas{background-position:72% 50%}
+@media(max-width:900px){.dz .event-grid.worlds{grid-template-columns:1fr}}
+@media(max-width:560px){.dz{--tint:linear-gradient(90deg,#0b0b0cf1,#0b0b0cc4 60%,#0b0b0c8c)}}

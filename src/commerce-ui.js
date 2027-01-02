@@ -183,6 +183,20 @@
       cleanup.push(function () { b.remove(); spot.classList.remove('dmz-src'); delete li.dataset.dmzOffer; });
     });
   }
+  // Recordings whose rights or details are not cleared yet: Bandzoogle's old per-track buy button is hidden on this site, and its record is left as it is.
+  // On the pages in CFG.held.pages that is every track without a new license; CFG.held.tracks also covers those tracks' own pages and album pages.
+  // A track gets its License button as soon as it is approved.
+  function heldBack() {
+    var wrap = $('#page-content-wrap') || $('#content'), page = $('#page-root'), m = location.pathname.match(/^\/track\/(\d+)/);
+    if (!wrap) return;
+    var whole = !!page && CFG.held.pages.indexOf(page.dataset.slug) > -1;
+    function held(id) { return APPROVED.indexOf(id) < 0 && !CATALOGUE.some(function (r) { return r.trackId === id; }) && (whole || CFG.held.tracks.indexOf(id) > -1); }
+    var hide = m ? (held(m[1]) ? $$('.track-action', wrap) : []) : $$('.track-list-item', wrap).map(function (li) {
+      var a = $('a[data-zoogle-track]', li); return a && held(a.dataset.id) ? $('.track-action', li) : null;
+    }).filter(Boolean);
+    hide.forEach(function (n) { n.classList.add('dmz-src'); });
+    cleanup.push(function () { hide.forEach(function (n) { n.classList.remove('dmz-src'); }); });
+  }
   function basicPage(id, wrap) {
     var a = $$('a[data-zoogle-track]', wrap).filter(function (n) { return n.dataset.id === id; })[0], r = a && basic(id, a.dataset.title, a.dataset.artist, 0, '');
     if (!r) return;

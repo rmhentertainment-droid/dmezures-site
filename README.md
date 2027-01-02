@@ -41,3 +41,8 @@ Live since Dec 31, 2026. To hide it all, add `data-shop="off"` to the pasted Ban
 - Older library tracks: `src/approved-tracks.json` lists the Bandzoogle track IDs sold under the same licenses. Titles, descriptions, BPM and ISRC codes are read from each track's own page, so edits there need no new build.
 - Detailed recordings: `src/catalogue.json` is public and holds only recordings marked Yes under "Approved to publish" in the master sheet. Never add any other row, a master file or a private link.
 - After a change: `node build.mjs`, then `node publish.mjs`. The tests and unused checkout service are kept outside this repository.
+
+## Music worlds (Experiences)
+`WORLDS` near the top of `src/dmezures.src.js` lists the pages under Experiences: /listen, /drastik-mezures and /a-drastic-christmas.
+Each gets a menu link, a card on the Experiences page and a header image made from its album artwork (`images/onfire.jpg`, `drastik.jpg`, `christmas.jpg`, placed in `src/site.css`).
+Edit a page's opening text in Bandzoogle and the header follows, as long as its heading stays the same. `held` in `src/commerce.config.json` hides the old per-track buy buttons of recordings that are not cleared yet; an approved track gets its License button instead.

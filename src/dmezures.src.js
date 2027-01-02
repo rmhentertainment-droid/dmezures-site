@@ -68,9 +68,23 @@
     { name: 'Lounge & Listen, Vol. 3', id: 1851153274, tag: 'Neo-soul \u00b7 2025', text: 'Walking Edition \u2014 a soundtrack for moving at your own pace.', art: 'Music221/v4/14/e1/2e/14e12eb3-8dcd-302a-53e3-374fc70111ed/7300346907586.jpg' },
     { name: 'Drastik Mezures', id: 1826752764, tag: 'Hip-hop / Rap \u00b7 2012', text: 'An earlier chapter in the Dmezures catalog.', art: 'Music221/v4/ca/91/13/ca9113db-e68e-376f-dfd2-af69a81684b1/7300345340858.jpg' }
   ];
-  // Short banners for the pages whose content comes from Bandzoogle.
+  // Music worlds: each is a Bandzoogle page that gets a menu link under Experiences, a card on the Experiences page and a header
+  // made from its album artwork (images/<art>.jpg, set in site.css). intro is used unless the page's own opening text says otherwise.
+  var WORLDS = [
+    { slug: 'listen', art: 'onfire', name: 'World News on Fire', title: 'World News<br><em>on Fire.</em>', card: 'An album and companion novel about systems, power and what happens after the headlines.',
+      intro: 'Music and a companion novel explore the relationship between systems, power and human experience.' },
+    { slug: 'drastik-mezures', art: 'drastik', name: 'Drastik Mezures', title: 'Drastik<br><em>Mezures.</em>', card: 'Faith meets fearless hip-hop, with hard-hitting rap and expressive hooks.',
+      intro: 'Faith meets fearless hip-hop. Explore the original collection and its hard-hitting rap, expressive hooks and gospel-influenced production.' },
+    { slug: 'a-drastic-christmas', art: 'christmas', name: 'A.Drastic Christmas', title: 'A.Drastic<br><em>Christmas.</em>', card: 'Original holiday music, warm soul and festive hip-hop, with a remixed companion and gifts.',
+      intro: 'Christmas with a fresh groove. Celebrate the season with original holiday music, warm soul, faith and festive hip-hop.' }
+  ];
+  function world(slug) { return WORLDS.filter(function (w) { return w.slug === slug; })[0]; }
+  PAGES.experiences = PAGES.experiences.replace('<!--worlds-->', function () {
+    return '<section class="section events" id="worlds"><div class="section-head"><div><p class="eyebrow">Music worlds</p><h2>Explore the <em>projects.</em></h2></div><p>Each one is its own world of music, video and things to keep.</p></div><div class="event-grid worlds">' +
+      WORLDS.map(function (w) { return '<a href="/' + w.slug + '" class="event-card"><div class="event-image world-' + w.art + '"></div><div class="event-card-copy"><h3>' + w.name + '</h3><p>' + w.card + '</p><span class="textlink">Explore the project</span></div></a>'; }).join('') + '</div></section>';
+  });
+  // Short banners for the other pages whose content comes from Bandzoogle.
   var BANNERS = {
-    listen: ['Music worlds', 'World News<br><em>on Fire.</em>', 'Music and a companion novel explore the relationship between systems, power and human experience.'],
     library: ['Original music', 'Music for<br><em>every mood.</em>', 'Browse the original Dmezures music library for inspiration. <a class="textlink" href="/licensing">See how licensing works</a>'],
     archives: ['Original music', 'The <em>archives.</em>', '']
   };
@@ -96,11 +110,20 @@ __SHOP_UI__
     });
     return n;
   }
+  // A music world's page opens with its own title and text in Bandzoogle. The header shows them, so the original is tucked away.
+  function ownIntro(w) {
+    var first = $('#page-content-wrap moda-section'), h = first && $('.text_feature h1', first);
+    if (!h || squash(h.textContent) !== squash(w.name)) return '';
+    var text = $$('.text_feature h1 ~ p', first).map(function (p) { return p.textContent.trim(); }).filter(Boolean).join(' ');
+    first.classList.add('dmz-src');
+    cleanup.push(function () { first.classList.remove('dmz-src'); });
+    return el('i', '', text).innerHTML;
+  }
   function links(list) { return list.map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join(''); }
   var LOGO = '<span>DME<span class="logo-z">Z</span>URES<span class="dot">.</span></span>';
   var MENU = [
     ['/music', 'Music', [['/production', 'Production'], [SHOP ? '/membership' : '/archives-search', 'Membership'], ['/about', 'About']]],
-    ['/library', 'Licensing'], ['/experiences', 'Experiences', [['/listen', 'World News on Fire'], ['/archives', 'Archives']]],
+    ['/library', 'Licensing'], ['/experiences', 'Experiences', WORLDS.map(function (w) { return ['/' + w.slug, w.name]; }).concat([['/archives', 'Archives']])],
     ['/dj', 'DJ &amp; Events', [['/weddings', 'Weddings'], ['/family-events', 'Family &amp; private events'], ['/churches', 'Churches &amp; organizations'], ['/private-events', 'Corporate &amp; special events']]]
   ];
 
@@ -128,8 +151,9 @@ __SHOP_UI__
     top.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menu(false); btn.focus(); } });
     body.insertBefore(top, site);
 
-    var html = v.page ? PAGES[v.page] : '', b = BANNERS[v.slug];
-    if (b) html = '<section class="sub-hero music"><div><p class="eyebrow">' + b[0] + '</p><h1>' + b[1] + '</h1>' + (b[2] ? '<p>' + b[2] + '</p>' : '') + '</div></section>';
+    var html = v.page ? PAGES[v.page] : '', b = BANNERS[v.slug], w = world(v.slug);
+    if (w) b = ['Music worlds', w.title, ownIntro(w) || w.intro];
+    if (b) html = '<section class="sub-hero ' + (w ? 'world world-' + w.art : 'music') + '"><div><p class="eyebrow">' + b[0] + '</p><h1>' + b[1] + '</h1>' + (b[2] ? '<p>' + b[2] + '</p>' : '') + '</div></section>';
     if (html) body.insertBefore(part('dmz-main', html), site);
     if (v.page && v.page !== 'home') {
       document.title = (TITLES[v.page] || v.page.charAt(0).toUpperCase() + v.page.slice(1)) + ' | DMEZURES';
@@ -803,7 +827,7 @@ __SHOP_UI__
 
   function safely(fn) { try { fn(); } catch (e) { if (window.console) console.warn('Dmezures redesign skipped a step:', e); } }
   function undo() { cleanup.splice(0).forEach(safely); $$('#dmz-top,#dmz-main,#dmz-foot,.dmz-dialog').forEach(function (n) { n.remove(); }); }
-  function start() { dress(); if (!document.body) return; safely(shell); safely(player); safely(booking); safely(crate); if (SHOP) { safely(membership); safely(retired); safely(trackPage); safely(oldOffers); safely(payStep); safely(productPage); } }
+  function start() { dress(); if (!document.body) return; safely(shell); safely(player); safely(booking); safely(crate); safely(heldBack); if (SHOP) { safely(membership); safely(retired); safely(trackPage); safely(oldOffers); safely(payStep); safely(productPage); } }
 
   dress();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

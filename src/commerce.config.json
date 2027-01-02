@@ -75,5 +75,6 @@
     ]
   },
   "dj": { "standard": 20000, "member": 18000, "minHours": 2, "line": "Vibe without vulgarity" },
-  "catalogue": { "memberPage": "/backstage-archive", "publicPage": "/library" }
+  "catalogue": { "memberPage": "/backstage-archive", "publicPage": "/library" },
+  "held": { "pages": ["drastik-mezures"], "tracks": ["787135", "787138", "1832689", "1832714", "1832727"] }
 }
